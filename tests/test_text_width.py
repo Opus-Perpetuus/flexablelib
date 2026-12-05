@@ -255,3 +255,31 @@ def test_cutting_a_wide_character_cell_counts_columns_not_characters():
 
     assert reference.visible_width(inside) == 4
     assert inside == '寿司'
+
+
+class TestSpliceKeepsEscapes:
+    """splice_by_width replaces visible text only; escapes in the range stay."""
+
+    LINE = '\x1b[31mab\x1b[0m'
+
+    def test_colour_opening_on_first_replaced_column_is_kept(self):
+        out = reference.splice_by_width(self.LINE, 0, 1, 'X')
+        assert out == 'X\x1b[31mb\x1b[0m'
+
+    def test_reset_on_last_replaced_column_is_kept(self):
+        out = reference.splice_by_width(self.LINE, 2, 3, 'X')
+        assert out == '\x1b[31mabX\x1b[0m'
+        assert reference.sgr_is_open(out) is False
+
+    def test_reset_after_replaced_text_follows_replacement(self):
+        out = reference.splice_by_width(self.LINE, 1, 5, 'X')
+        assert out == '\x1b[31maX\x1b[0m'
+
+    def test_cancelled_colour_inside_range_leaves_nothing_behind(self):
+        out = reference.splice_by_width(self.LINE + 'c', 0, 2, 'XY')
+        assert out == 'XYc'
+
+    def test_hyperlink_escapes_inside_range_are_kept(self):
+        link = '\x1b]8;;http://x\x1b\\ab\x1b]8;;\x1b\\'
+        out = reference.splice_by_width(link, 0, 2, 'XY')
+        assert out == 'XY\x1b]8;;http://x\x1b\\\x1b]8;;\x1b\\'
