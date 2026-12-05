@@ -922,14 +922,37 @@ def to_excel(table, path, sheet_name: str = 'Sheet1',
     workbook.save(path)
 
 
+def _docutils_width(text: str) -> int:
+    """
+    How many columns docutils reckons ``text`` takes in a grid table.
+
+    docutils does not measure the way a terminal does: every character
+    counts one column, or two when East Asian wide, minus combining marks.
+    Zero-width characters such as U+200B or a soft hyphen therefore count
+    one. A grid table padded to the terminal width put the right border one
+    column early on such a cell, and docutils rejected the whole table as
+    malformed.
+    """
+    import unicodedata
+    return sum(
+        0 if unicodedata.combining(char)
+        else 2 if unicodedata.east_asian_width(char) in ('W', 'F')
+        else 1
+        for char in text
+    )
+
+
 def to_rst(table, include_index: bool = False) -> str:
     """
     Write a reStructuredText grid table.
 
     Uses ``+---+`` / ``|`` grid syntax so column alignment survives docutils.
-    Newlines inside cells become spaces (RST grid cells are single-line).
+    Newlines inside cells become spaces (RST grid cells are single-line), and
+    tabs are expanded, since docutils expands them before reading the grid.
+    Columns are measured the way docutils measures them, not the way a
+    terminal does, so the borders line up for the parser.
     """
-    from .fast import visible_width, pad_to_width
+    from .text_width import expand_tabs
 
     view = _view(table, include_index)
     headers = view.headers
@@ -937,14 +960,14 @@ def to_rst(table, include_index: bool = False) -> str:
         return ''
 
     def cell(value):
-        return _one_line(_plain(value))
+        return expand_tabs(_one_line(_plain(value)))
 
     header_texts = [cell(h) for h in headers]
     row_texts = [[cell(v) for v in row] for row in view.text]
     widths = [
         max(
-            [visible_width(header_texts[i])]
-            + [visible_width(row[i]) for row in row_texts if i < len(row)]
+            [_docutils_width(header_texts[i])]
+            + [_docutils_width(row[i]) for row in row_texts if i < len(row)]
             + [1]
         )
         for i in range(len(header_texts))
@@ -955,7 +978,7 @@ def to_rst(table, include_index: bool = False) -> str:
 
     def line(cells):
         parts = [
-            ' ' + pad_to_width(text, widths[i], 'l') + ' '
+            ' ' + text + ' ' * (widths[i] - _docutils_width(text)) + ' '
             for i, text in enumerate(cells)
         ]
         return '|' + '|'.join(parts) + '|'
