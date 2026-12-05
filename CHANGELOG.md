@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.11] - 2026-12-05
+
+### Fixed
+- **`splice_by_width` dropped the escapes of the replaced range**: a colour
+  opening on the first replaced column was lost, so the rest of the cell
+  came out plain, and a reset closing on the last one was lost, so the
+  colour bled into everything printed after. The replacement now keeps the
+  colour in force where the range starts, and the escapes found in the
+  range are put back after it (those cancelled by a reset are left out).
+- **`to_rst` wrote grid tables docutils rejected as malformed** when a cell
+  held a tab, a zero-width character (U+200B, soft hyphen) or a ZWJ emoji
+  sequence: the borders were placed by terminal width, while docutils
+  counts every non-combining character. Columns are now measured the way
+  docutils measures them, and tabs are expanded.
+
 ## [3.7.10] - 2026-11-25
 
 ### Fixed

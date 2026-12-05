@@ -330,9 +330,37 @@ def splice_by_width(text: str, start: int, end: int, replacement: str) -> str:
 
     Whatever the replacement measures is what the result measures there; the
     caller is responsible for handing over a string of the right visible width.
+
+    The replacement is printed in the colour in force where the range starts.
+    Escape sequences found inside the range are not dropped: they are put
+    back after the replacement, so the text after the range keeps the colour
+    it had. Dropping them lost a colour that opened on the first replaced
+    column (the rest of the cell came out plain) and a reset that closed on
+    the last one (the colour bled into everything printed next). SGR escapes
+    cancelled by a full reset inside the range are left out, replaced by that
+    reset only when a colour is open before the range.
     """
-    before, _, after = partition_by_width(text, start, end)
-    return before + replacement + after
+    before, inside, after = partition_by_width(text, start, end)
+    # Escapes at the very start of `after` sit on the boundary column too
+    # (a reset closing the last replaced character lands there), so they are
+    # weighed together with the ones inside.
+    after_tokens = list(tokenize(after))
+    lead = 0
+    while lead < len(after_tokens) and after_tokens[lead][0] == 'ansi':
+        lead += 1
+    rest = ''.join(value for _, value in after_tokens[lead:])
+    kept = []
+    for kind, value in list(tokenize(inside)) + after_tokens[:lead]:
+        if kind != 'ansi':
+            continue
+        match = _SGR_RE.fullmatch(value)
+        if match and match.group(1) in ('', '0'):
+            kept = [value for value in kept if not _SGR_RE.fullmatch(value)]
+            if sgr_is_open(before):
+                kept.append(_RESET)
+        else:
+            kept.append(value)
+    return before + replacement + ''.join(kept) + rest
 
 
 def pad_to_width(text: str, width: int, align: str = 'l', fill: str = ' ') -> str:
