@@ -1748,12 +1748,22 @@ class Grid(object):
             return sum(tracks[c:c + cs]) + sep * (cs - 1)
 
         def render_blocks():
-            # Natural render of every child at its slot width.
+            # Natural render of every child at its slot width. Once stacked
+            # there is nowhere left to reflow to, so a child that refuses its
+            # slot gets the padding back, one column a side at a time.
             out = []
             for cell, r, c, rs, cs in placed:
-                pad = self._slot_padding(cell, span_width(c, cs))
-                inner = max(1, span_width(c, cs) - 2 * pad)
-                text = _render_child(cell.child, inner)
+                slot = span_width(c, cs)
+                pad = self._slot_padding(cell, slot)
+                while True:
+                    inner = max(1, slot - 2 * pad)
+                    try:
+                        text = _render_child(cell.child, inner)
+                        break
+                    except ValueError:
+                        if not stacked or pad == 0:
+                            raise
+                        pad -= 1
                 out.append([cell, r, c, rs, cs, inner, text])
             return out
 
@@ -1920,8 +1930,8 @@ class Grid(object):
         for w in tracks:
             x_of.append(x_of[-1] + w + gap)
         for cell, r, c, rs, cs, inner, text in blocks:
-            pad = self._slot_padding(cell, sum(tracks[c:c + cs]) +
-                                     gap * (cs - 1))
+            slot_w = sum(tracks[c:c + cs]) + gap * (cs - 1)
+            pad = max(0, (slot_w - inner) // 2)
             slot = sum(heights[r:r + rs]) + self.row_gap * (rs - 1)
             lines = self._slot_lines(cell, text, inner, slot, painter)
             for k, line in enumerate(lines):
@@ -2018,7 +2028,7 @@ class Grid(object):
         content = {}
         for cell, r, c, rs, cs, inner, text in blocks:
             slot_w = xs[c + cs] - xs[c] - 1
-            pad = self._slot_padding(cell, slot_w)
+            pad = max(0, (slot_w - inner) // 2)
             slot_h = ys[r + rs] - ys[r] - 1
             inner_w = max(0, slot_w - 2 * pad)
             lines = self._slot_lines(cell, text, inner_w, slot_h, painter)
