@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.12] - 2026-12-05
+
+### Fixed
+- **A padded `Grid` raised `ValueError` for a card that fit the width**:
+  with `padding=` (on the grid or a `GridCell`) the padding was taken out
+  of the slot first, so a single-column grid whose card needed more than
+  the columns left raised "too narrow for this card" even though the card
+  fit the grid without padding. Once the grid has stacked to one column,
+  the padding now gives way, one column a side at a time, until the child
+  fits; a child wider than the grid itself still raises.
+
 ## [3.7.11] - 2026-12-05
 
 ### Fixed
