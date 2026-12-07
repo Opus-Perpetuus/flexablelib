@@ -293,9 +293,13 @@ class Image(_Themed):
             label = self.alt or self.name
             if self.url:
                 label = _g.hyperlink(self.url, label)
-            caption = [self.paint(label, self.theme.muted)]
-            if height:
-                height = max(1, height - 1)
+            caption = [_fx.fit_line(self.paint(label, self.theme.muted),
+                                    width, 'c' if self.align == 'center'
+                                    else 'l')]
+        if height:
+            # The caption and the focus line take rows of their own.
+            height = max(1, height - len(caption) - len(
+                self._focus_line(width)))
         color = self._color(info)
         method, mode, reason = _g.choose(
             info, force=self.method, blocks=self.blocks,
@@ -340,10 +344,7 @@ class Image(_Themed):
             pad if self.align == 'right' else 0
         if left:
             lines = [' ' * left + line for line in lines]
-        if caption:
-            lines.append(_fx.fit_line(caption[0], width,
-                                      'c' if self.align == 'center' else 'l'))
-        return lines + self._focus_line(width)
+        return lines + caption + self._focus_line(width)
 
     def _focus_line(self, width):
         if not (self.focusable and self.focused):
