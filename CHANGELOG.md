@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.14] - 2026-12-07
+
+### Fixed
+- **A focused `Image` drew one line more than its height**: the
+  `▶ Enter: abrir` line of a focusable image was added under a picture that
+  already filled the rows it got, so the box below lost a line (or a kitty /
+  sixel picture overlapped it). The focus line and the caption now take rows
+  of their own out of the height.
+- **The caption under a link or warning ignored the width**: when an image
+  falls back to its link or warning (no room, no picture), the
+  `caption=True` line was added uncut and could be wider than the slot. It
+  is now cut and aligned like the caption under a picture.
+
 ## [3.7.13] - 2026-12-06
 
 ### Fixed
