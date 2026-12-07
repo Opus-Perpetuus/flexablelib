@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.13] - 2026-12-06
+
+### Fixed
+- **HTML and Excel exports lost the background when an attribute came
+  before it**: `'white on bold blue'` draws a blue background in the
+  terminal, but `spec_to_css` / `background_hex` took `bold` for the
+  background colour and dropped the fill; `bold` after the background
+  (`'black on cyan bold'`) also lost its weight. Attributes are now read on
+  either side of the background, as `parse_spec` reads them.
+- **The 16 base colours given as palette indexes had no export colour**:
+  `'color:1'`, `'9'` or `'on colour:4'` are drawn by the terminal but came
+  out with no CSS or Excel colour. They now take the matching named colour.
+- **`Theme.contrast()` measured `reverse` against the wrong default**: for a
+  spec with only one half (`'reverse red'`) the default colour was filled in
+  after swapping, so the text was measured as the theme foreground instead
+  of the background it really is. Defaults are now filled in first, and
+  `spec_colors` also reads attributes after the background
+  (`'black on cyan reverse'`).
+
 ## [3.7.12] - 2026-12-05
 
 ### Fixed

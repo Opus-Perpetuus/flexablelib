@@ -341,14 +341,27 @@ def _split_spec(spec: Union[str, int, None]):
         foreground_part, _, background_part = lowered.partition(' on ')
     fg_tokens = foreground_part.split()
     bg_token = None
-    if background_part:
-        parts = background_part.split()
-        bg_token = parts[0] if parts else None
+    # Attributes may sit on either side of the background colour
+    # ('white on bold blue', 'black on cyan bold'), as parse_spec allows.
+    for token in background_part.split():
+        if token in ATTRIBUTES:
+            fg_tokens.append(token)
+        elif bg_token is None:
+            bg_token = token
     return fg_tokens, bg_token
 
 
-def _xterm_hex(index: int) -> Optional[str]:
-    """sRGB hex for an xterm 256-colour index (16..255; 0..15 are themed)."""
+_ANSI16_NAMES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan',
+                 'white']
+
+
+def _xterm_hex(index: int, named: Optional[dict] = None) -> Optional[str]:
+    """sRGB hex for an xterm 256-colour index; 0..15 are the named colours."""
+    if 0 <= index <= 15:
+        if named is None:
+            return None
+        name = _ANSI16_NAMES[index % 8]
+        return named['bright_' + name if index >= 8 else name]
     if 16 <= index <= 231:
         index -= 16
         steps = [0, 95, 135, 175, 215, 255]
@@ -373,9 +386,9 @@ def _token_hex(token: str, named: dict) -> Optional[str]:
         return _xterm_hex(_grey_index(int(grey_match.group(1))))
     index_match = _INDEX_RE.match(token)
     if index_match:
-        return _xterm_hex(int(index_match.group(1)))
+        return _xterm_hex(int(index_match.group(1)), named)
     if _DIGITS_RE.match(token):
-        return _xterm_hex(int(token))
+        return _xterm_hex(int(token), named)
     return None
 
 

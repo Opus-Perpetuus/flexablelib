@@ -70,17 +70,20 @@ class Theme(object):
     def contrast(self):
         """``{role: contrast ratio}`` of each role's text against its
         background (the theme's ``background`` when the role sets none)."""
-        from flexablelib_tui.accessibility import spec_colors, contrast_ratio
+        from flexablelib_tui.accessibility import (spec_colors, contrast_ratio,
+                                                    parse_color)
         out = {}
         for role in self.ROLES:
             spec = getattr(self, role)
             fg, bg, attrs = spec_colors(spec)
             if fg is None and bg is None:
                 continue
+            # Fill in the terminal defaults before swapping: 'reverse red'
+            # draws the default background colour on red.
+            fg = fg or parse_color(self.foreground)
+            bg = bg or parse_color(self.background)
             if 'reverse' in attrs:
                 fg, bg = bg, fg
-            fg = fg or self.foreground
-            bg = bg or self.background
             out[role] = round(contrast_ratio(fg, bg), 2)
         return out
 
