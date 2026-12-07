@@ -419,9 +419,11 @@ def spec_colors(spec):
             fg = parse_color(token)
     bg = None
     for token in bg_part.split():
-        bg = parse_color(token)
-        if bg is not None:
-            break
+        # Attributes may follow the background too ('black on cyan reverse').
+        if token in _ATTRS:
+            attrs.append(token)
+        elif bg is None:
+            bg = parse_color(token)
     return fg, bg, tuple(attrs)
 
 
