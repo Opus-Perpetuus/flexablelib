@@ -4754,9 +4754,15 @@ class Table(object):
         if visible_width(text) > limit:
             # Wider than the table and than the width it must fit into: it
             # wraps (at spaces when it can) instead of running past it.
-            return '\n'.join(self.__aligned_label(line, table_width, spec,
-                                                   limit)
-                             for line in wrap_to_width(text, max(1, limit)))
+            # A character wider than the limit (an emoji at width 1) can't
+            # be wrapped any narrower, so it is cut instead of wrapped again.
+            limit = max(1, limit)
+            return '\n'.join(
+                self.__aligned_label(
+                    line if visible_width(line) <= limit
+                    else truncate_to_width(line, limit),
+                    table_width, spec, limit)
+                for line in wrap_to_width(text, limit))
         if spec and self.__colors_active:
             text = colorize(text, spec)
         width = visible_width(text)

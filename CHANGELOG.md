@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.15] - 2026-12-08
+
+### Fixed
+- **`render(width=1)` with a wide character in the title, subtitle or
+  caption raised `RecursionError`**: a label wider than the width is wrapped,
+  but a character wider than the whole width (an emoji or a CJK character at
+  width 1) cannot wrap any narrower, so it was wrapped again and again. That
+  line is now cut to the width like any other truncated text, and a table
+  shown as cards goes on to its usual "too narrow" message.
+
 ## [3.7.14] - 2026-12-07
 
 ### Fixed
