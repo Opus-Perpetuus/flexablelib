@@ -80,8 +80,11 @@ def char_width(char: str) -> int:
     """
     Terminal columns occupied by a single character: 0, 1, or 2.
 
-    Zero-width: combining marks (Mn), enclosing marks (Me), and format
-    characters (Cf, which covers the zero-width joiner and directional marks).
+    Zero-width: combining marks (Mn), enclosing marks (Me), format
+    characters (Cf, which covers the zero-width joiner and directional
+    marks), and the Hangul jamo vowels and final consonants
+    (U+1160-U+11FF, U+D7B0-U+D7FF), which a terminal stacks onto the
+    leading consonant before them to draw one two-column syllable.
     Double-width: anything East Asian Wide or Fullwidth, which in current
     Unicode includes the emoji blocks.
 
@@ -101,6 +104,12 @@ def char_width(char: str) -> int:
         # they have no business in a table cell, but they must not be counted.
         width = 0
     elif unicodedata.category(char) in ('Mn', 'Me', 'Cf'):
+        width = 0
+    elif 0x1160 <= codepoint <= 0x11FF or 0xD7B0 <= codepoint <= 0xD7FF:
+        # Conjoining Hangul jamo. Decomposed Korean (NFD, as macOS stores
+        # file names) spells each syllable as a two-column leading consonant
+        # followed by these; counting them one column each measured '가'
+        # three columns wide and pushed every border after it.
         width = 0
     elif unicodedata.east_asian_width(char) in ('W', 'F'):
         width = 2

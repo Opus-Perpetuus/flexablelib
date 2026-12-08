@@ -37,6 +37,9 @@ def classify(codepoint: int) -> int:
     char = chr(codepoint)
     if unicodedata.category(char) in ('Mn', 'Me', 'Cf'):
         return 0
+    if 0x1160 <= codepoint <= 0x11FF or 0xD7B0 <= codepoint <= 0xD7FF:
+        # Conjoining Hangul vowels and final consonants.
+        return 0
     if unicodedata.east_asian_width(char) in ('W', 'F'):
         return 2
     return 1
@@ -92,7 +95,8 @@ struct width_range {{
     unsigned int end;
 }};
 
-/* Zero-width: control characters, combining marks, format characters. */
+/* Zero-width: control characters, combining marks, format characters,
+   conjoining Hangul vowels and final consonants. */
 {format_table('zero_width_ranges', zero_ranges)}
 
 /* Double-width: East Asian Wide and Fullwidth, which includes emoji. */

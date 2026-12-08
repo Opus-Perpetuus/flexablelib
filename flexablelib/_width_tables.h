@@ -18,7 +18,8 @@ struct width_range {
     unsigned int end;
 };
 
-/* Zero-width: control characters, combining marks, format characters. */
+/* Zero-width: control characters, combining marks, format characters,
+   conjoining Hangul vowels and final consonants. */
 static const struct width_range zero_width_ranges[] = {
     {0x00000, 0x0001F},
     {0x0007F, 0x0009F},
@@ -140,6 +141,7 @@ static const struct width_range zero_width_ranges[] = {
     {0x01085, 0x01086},
     {0x0108D, 0x0108D},
     {0x0109D, 0x0109D},
+    {0x01160, 0x011FF},
     {0x0135D, 0x0135F},
     {0x01712, 0x01714},
     {0x01732, 0x01733},
@@ -235,6 +237,7 @@ static const struct width_range zero_width_ranges[] = {
     {0x0ABE5, 0x0ABE5},
     {0x0ABE8, 0x0ABE8},
     {0x0ABED, 0x0ABED},
+    {0x0D7B0, 0x0D7FF},
     {0x0FB1E, 0x0FB1E},
     {0x0FE00, 0x0FE0F},
     {0x0FE20, 0x0FE2F},
