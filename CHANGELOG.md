@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.16] - 2026-12-08
+
+### Fixed
+- **Decomposed Korean measured too wide**: the conjoining Hangul vowels and
+  final consonants (U+1160–U+11FF, U+D7B0–U+D7FF) counted one column each,
+  although a terminal stacks them onto the leading consonant to draw one
+  two-column syllable. Korean in NFD form (as macOS stores file names) came
+  out a column wider per jamo and pushed the borders after it. They are now
+  zero width, in the Python fallback and the C tables alike.
+- **`to_latex()` with a row starting with `[` or `*`**: each row follows
+  the previous line's `\\`, which looks past the line break for a `*` or a
+  `[length]` argument, so a first cell such as `[1] ref` stopped LaTeX with
+  "Missing number" and a leading `*` vanished. That character is now
+  wrapped in braces.
+
 ## [3.7.15] - 2026-12-08
 
 ### Fixed

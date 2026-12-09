@@ -1073,15 +1073,27 @@ def to_latex(table, include_index: bool = False) -> str:
             code = 'l'
         aligns.append(code)
 
+    def tex_row(values):
+        # The row ends the previous line's '\\', which looks past spaces
+        # and the line break for a '*' or a '[length]' argument: a row
+        # starting with '[1]' failed with "Missing number" and one starting
+        # with '*' lost it. Braces end that search.
+        text = ' & '.join(escape_tex(v) for v in values)
+        stripped = text.lstrip()
+        if stripped[:1] in ('[', '*'):
+            lead = len(text) - len(stripped)
+            text = text[:lead] + '{' + stripped[0] + '}' + stripped[1:]
+        return text + r' \\'
+
     colspec = ''.join(aligns)
     lines = [
         r'\begin{tabular}{' + colspec + '}',
         r'\hline',
-        ' & '.join(escape_tex(h) for h in headers) + r' \\',
+        tex_row(headers),
         r'\hline',
     ]
     for row in view.text:
-        lines.append(' & '.join(escape_tex(v) for v in row) + r' \\')
+        lines.append(tex_row(row))
     lines.append(r'\hline')
     lines.append(r'\end{tabular}')
     return '\n'.join(lines)
