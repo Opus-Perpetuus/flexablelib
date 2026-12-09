@@ -1137,7 +1137,7 @@ class _Track(object):
                     'a track bound is (size, min, max), got {0!r}'.format(
                         spec))
             spec, low, high = spec
-        self.low = None if low is None else max(0, int(low))
+        self.low = None if low is None else max(1, int(low))
         self.high = None if high is None else max(1, int(high))
         if self.low is not None and self.high is not None and \
                 self.low > self.high:

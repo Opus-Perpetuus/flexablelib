@@ -119,7 +119,7 @@ Grid(children, columns='auto', gap=2, row_gap=1, min_width=None,
 | `'auto'` | The natural width of the widest one-column child in that column. |
 | `'2fr'`, `2.0`, `'2*'` | A share of what is left after the fixed, `%` and `auto` columns. |
 | `'30%'` | A share of the grid's width (minus borders and gaps). |
-| `(size, min, max)` | Any of the above, bounded: `('1fr', 20, None)`. |
+| `(size, min, max)` | Any of the above, bounded: `('1fr', 20, None)`. A minimum below 1 counts as 1. |
 
 `auto` and `%` columns shrink (down to their minimum) before fractions lose
 their minimum. When even the minimums do not fit, the grid stacks every child
