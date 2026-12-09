@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.17] - 2026-12-09
+
+### Fixed
+- **A `(size, 0, max)` track bound stacked the grid**: a minimum of `0`
+  told the solver a column could shrink to nothing, but every column is
+  drawn at least one character wide, so the grid decided the layout did not
+  fit and stacked every child in one column (or, with other columns
+  fixed, gave a column zero width). A minimum below 1 now counts as 1, so
+  `('1fr', 0, 35)` lays out exactly like `('1fr', 1, 35)`.
+
 ## [3.7.16] - 2026-12-08
 
 ### Fixed
