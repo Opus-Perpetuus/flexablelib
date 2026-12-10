@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.19] - 2026-12-10
+
+### Changed
+- **Package metadata**: all four packages now link the documentation wiki,
+  Discussions, the changelog and the issue tracker on PyPI, and carry
+  keywords and classifiers (Python 3.8 – 3.14, typed, user interfaces) so
+  they are easier to find. No code changes.
+- **README**: links bar (documentation, Discussions, changelog, comparison,
+  contributing), wheel and total-download badges, current test count, and
+  the comparison now lists rich's HTML/SVG console capture.
+
 ## [3.7.18] - 2026-12-10
 
 ### Fixed

@@ -1,7 +1,31 @@
 name: Feature request
-description: Suggest a style, option, reader/writer, or other improvement.
+description: Suggest a style, option, reader/writer, component or other improvement.
+title: "[Feature]: "
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please check the [wiki](https://github.com/Opus-Perpetuus/flexablelib/wiki)
+        and the [existing issues](https://github.com/Opus-Perpetuus/flexablelib/issues?q=is%3Aissue) first.
+        By participating you agree to the [Code of Conduct](https://github.com/Opus-Perpetuus/flexablelib/blob/main/CODE_OF_CONDUCT.md).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Table (options, formats, alignment)
+        - Border style or theme
+        - Card / Grid / layout
+        - Import / export format
+        - Terminal app / component
+        - Pictures
+        - Accessibility
+        - Performance / C extension
+        - Documentation
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
@@ -16,7 +40,19 @@ body:
       description: Sketch the call and the table you would like to see.
       render: python
   - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+      description: What you do today, and why it is not enough.
+  - type: textarea
     id: prior-art
     attributes:
       label: Prior art
-      description: Does another library (tabulate, prettytable, rich, tabled, …) do this?
+      description: Does another library (tabulate, prettytable, rich, tabled, ...) do this? A link helps.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to send a pull request for this.
+        - label: It must work without adding a runtime dependency to the core package (flexablelib has none).
