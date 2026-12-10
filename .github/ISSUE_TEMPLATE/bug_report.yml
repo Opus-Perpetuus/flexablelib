@@ -1,12 +1,41 @@
 name: Bug report
 description: A table renders wrong, raises, or behaves unexpectedly.
+title: "[Bug]: "
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search the
+        [existing issues](https://github.com/Opus-Perpetuus/flexablelib/issues?q=is%3Aissue) and the
+        [FAQ](https://github.com/Opus-Perpetuus/flexablelib/wiki/FAQ-and-Troubleshooting) first.
+        By participating you agree to the [Code of Conduct](https://github.com/Opus-Perpetuus/flexablelib/blob/main/CODE_OF_CONDUCT.md).
+        **Security problems:** do not open a public issue; use a [private advisory](https://github.com/Opus-Perpetuus/flexablelib/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where does the problem show up?
+      options:
+        - Table rendering (styles, alignment, widths, wrapping)
+        - Colours and themes
+        - Unicode / wide characters / emoji
+        - Merged cells
+        - Card / Grid / responsive layout
+        - Import / export (CSV, Markdown, HTML, Excel, LaTeX, ...)
+        - Terminal app (App, keyboard, mouse, focus)
+        - Components
+        - Pictures in the terminal
+        - Accessibility
+        - Installation / wheels / C extension
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: repro
     attributes:
       label: Minimal reproduction
-      description: The smallest script that shows the problem.
+      description: The smallest script that shows the problem. It should run as pasted.
       render: python
     validations:
       required: true
@@ -14,7 +43,7 @@ body:
     id: actual
     attributes:
       label: What you got
-      description: Paste the rendered table or the full traceback.
+      description: Paste the rendered table (as text, not a screenshot) or the full traceback.
       render: text
     validations:
       required: true
@@ -25,10 +54,54 @@ body:
     validations:
       required: true
   - type: input
-    id: env
+    id: version
     attributes:
-      label: Environment
-      description: "flexablelib version, Python version, OS, terminal. `from flexablelib.fast import implementation; print(implementation())`"
-      placeholder: flexablelib 2.0.17, Python 3.12, Windows 11, Windows Terminal, C extension
+      label: flexablelib version
+      description: "Output of `pip show flexablelib`, or `python -c \"from importlib.metadata import version; print(version('flexablelib'))\"`."
+      placeholder: "3.7.18"
     validations:
       required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal and font
+      description: Alignment and picture problems depend on the terminal. Say which one (Windows Terminal, iTerm2, kitty, GNOME Terminal, tmux, VS Code, ...).
+      placeholder: "Windows Terminal 1.22, Cascadia Mono"
+  - type: input
+    id: backend
+    attributes:
+      label: Active backend
+      description: "Output of `from flexablelib.fast import implementation; from flexablelib import _frames; print(implementation(), _frames.BACKEND)`."
+      placeholder: "C extension c"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Extras installed (`flexablelib[tui]`, `[components]`, `[speed]`, ...), environment variables set (`NO_COLOR`, `FORCE_COLOR`, `TERM`), related issues.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and the wiki FAQ.
+          required: true
+        - label: The reproduction runs on its own and shows the problem.
+          required: true

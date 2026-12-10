@@ -1,0 +1,48 @@
+name: Question or documentation
+description: Something in the docs or wiki is unclear, wrong or missing, or you need help using the library.
+title: "[Docs/Question]: "
+labels: [documentation, question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For open-ended "how do I..." questions and showing what you built,
+        [Discussions](https://github.com/Opus-Perpetuus/flexablelib/discussions) is the best place.
+        Use this form for documentation errors and gaps, or a question that needs a tracked answer.
+        Please look at the [wiki](https://github.com/Opus-Perpetuus/flexablelib/wiki) and its
+        [FAQ](https://github.com/Opus-Perpetuus/flexablelib/wiki/FAQ-and-Troubleshooting) first.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - A documentation error (wrong or outdated)
+        - Missing documentation
+        - An unclear explanation
+        - A usage question
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: A link to the page, README section, docstring or wiki page.
+      placeholder: "https://github.com/Opus-Perpetuus/flexablelib/wiki/Layout-and-Grid"
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What is wrong, missing or unclear? What were you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording or example
+      description: If you know the fix, write it here (or send a pull request).
+  - type: input
+    id: version
+    attributes:
+      label: flexablelib version
+      placeholder: "3.7.18"

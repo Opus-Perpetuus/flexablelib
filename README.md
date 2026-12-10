@@ -24,7 +24,8 @@
   <a href="https://github.com/Opus-Perpetuus/flexablelib/discussions">Discussions</a> ·
   <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/docs/COMPARISON.md">Comparison</a> ·
-  <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/CONTRIBUTING.md">Contributing</a>
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
 </p>
 
 ---
@@ -278,9 +279,13 @@ one place.
   without a deprecation period; new features arrive in minor/patch releases
   and every release is listed in the
   [CHANGELOG](https://github.com/Opus-Perpetuus/flexablelib/blob/main/CHANGELOG.md).
-- **Support.** Bugs and requests: [issues](https://github.com/Opus-Perpetuus/flexablelib/issues). Security reports:
-  [SECURITY.md](https://github.com/Opus-Perpetuus/flexablelib/blob/main/SECURITY.md). Contributions:
-  [CONTRIBUTING.md](https://github.com/Opus-Perpetuus/flexablelib/blob/main/CONTRIBUTING.md).
+- **Support.** Guides, recipes and the API reference: the [wiki](https://github.com/Opus-Perpetuus/flexablelib/wiki).
+  Questions: [Discussions](https://github.com/Opus-Perpetuus/flexablelib/discussions) and
+  [SUPPORT.md](https://github.com/Opus-Perpetuus/flexablelib/blob/main/SUPPORT.md). Bugs and requests:
+  [issues](https://github.com/Opus-Perpetuus/flexablelib/issues/new/choose) (forms for bugs, features and docs).
+  Security reports: [SECURITY.md](https://github.com/Opus-Perpetuus/flexablelib/blob/main/SECURITY.md).
+  Contributions: [CONTRIBUTING.md](https://github.com/Opus-Perpetuus/flexablelib/blob/main/CONTRIBUTING.md) and the
+  [Code of Conduct](https://github.com/Opus-Perpetuus/flexablelib/blob/main/CODE_OF_CONDUCT.md).
 
 ### Windows console encoding
 
