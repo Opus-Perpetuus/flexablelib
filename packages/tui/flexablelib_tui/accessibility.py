@@ -405,7 +405,8 @@ def spec_colors(spec):
     """``(fg, bg, attributes)`` of a colour spec, colours as RGB or None."""
     if not spec:
         return None, None, ()
-    text = str(spec).strip().lower()
+    # Any run of whitespace separates words, as in parse_spec.
+    text = ' '.join(str(spec).lower().split())
     if text.startswith('on '):
         fg_part, bg_part = '', text[3:]
     else:
