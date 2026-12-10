@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.18] - 2026-12-10
+
+### Fixed
+- **HTML and Excel exports dropped an int colour**: `color=93` on a merge
+  (or a row/column colour) drew colour 93 in the terminal but left the
+  exported cell plain; an int now reads like `'93'`.
+- **`reverse` was ignored in HTML and Excel**: `'reverse red on white'`
+  shows white text on red in the terminal but exported as red on white.
+  The exports now swap the halves the same way.
+- **Tabs or newlines in a colour spec**: `'red\ton\twhite'` raised
+  `unknown colour: 'on'` and the TUI contrast check misread it; any run of
+  whitespace now separates words, as spaces do.
+
 ## [3.7.17] - 2026-12-09
 
 ### Fixed

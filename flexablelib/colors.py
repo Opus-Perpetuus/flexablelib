@@ -172,6 +172,20 @@ def _colour_codes(token: str, background: bool = False) -> list:
     raise ColourError(f'unknown colour: {token!r}')
 
 
+def _halves(spec) -> tuple:
+    """
+    Foreground and background halves of a spec: 'bold red on white'.
+
+    A bare 'on <bg>' (Rich-style background-only) is also accepted. Any run
+    of whitespace separates words, so tabs and newlines work like spaces.
+    """
+    lowered = ' '.join(str(spec).lower().split())
+    if lowered.startswith('on '):
+        return '', lowered[3:]
+    foreground_part, _, background_part = lowered.partition(' on ')
+    return foreground_part, background_part
+
+
 def parse_spec(spec: Union[str, int, None]) -> str:
     """
     Turn a colour specification into the escape sequence that starts it.
@@ -188,13 +202,7 @@ def parse_spec(spec: Union[str, int, None]) -> str:
         spec = str(spec)
 
     parameters = []
-    # 'on' separates foreground from background: 'bold red on white'.
-    # A bare 'on <bg>' (Rich-style background-only) is also accepted.
-    lowered = spec.lower().strip()
-    if lowered.startswith('on '):
-        foreground_part, background_part = '', lowered[3:]
-    else:
-        foreground_part, _, background_part = lowered.partition(' on ')
+    foreground_part, background_part = _halves(spec)
 
     for token in foreground_part.split():
         if token in ATTRIBUTES:
@@ -331,14 +339,8 @@ _FG_HEX = {
 def _split_spec(spec: Union[str, int, None]):
     if spec is None or spec == '':
         return [], None
-    if isinstance(spec, int):
-        return [], None
-    lowered = str(spec).lower().strip()
-    # Same grammar as parse_spec: a bare 'on <bg>' is background-only.
-    if lowered.startswith('on '):
-        foreground_part, background_part = '', lowered[3:]
-    else:
-        foreground_part, _, background_part = lowered.partition(' on ')
+    # Same grammar as parse_spec, ints (256-colour indexes) included.
+    foreground_part, background_part = _halves(spec)
     fg_tokens = foreground_part.split()
     bg_token = None
     # Attributes may sit on either side of the background colour
@@ -392,24 +394,41 @@ def _token_hex(token: str, named: dict) -> Optional[str]:
     return None
 
 
+def _first_foreground(fg_tokens: list, named: dict) -> Optional[str]:
+    for token in fg_tokens:
+        if token in ATTRIBUTES:
+            continue
+        found = _token_hex(token, named)
+        if found:
+            return found
+    return None
+
+
 def background_hex(spec: Union[str, int, None]) -> Optional[str]:
-    """sRGB hex (no ``#``) for the background half of a colour spec, if any."""
-    _fg, bg = _split_spec(spec)
+    """
+    sRGB hex (no ``#``) for the background a spec paints, if any.
+
+    With ``reverse`` the terminal swaps the halves, so the foreground colour
+    is the one that fills the cell.
+    """
+    fg_tokens, bg = _split_spec(spec)
+    if 'reverse' in fg_tokens:
+        return _first_foreground(fg_tokens, _BG_HEX)
     if bg is None:
         return None
     return _token_hex(bg, _BG_HEX)
 
 
 def foreground_hex(spec: Union[str, int, None]) -> Optional[str]:
-    """sRGB hex (no ``#``) for the first named foreground colour in a spec."""
-    fg_tokens, _bg = _split_spec(spec)
-    for token in fg_tokens:
-        if token in ATTRIBUTES:
-            continue
-        found = _token_hex(token, _FG_HEX)
-        if found:
-            return found
-    return None
+    """
+    sRGB hex (no ``#``) for the text colour a spec paints, if any.
+
+    With ``reverse`` that is the background half of the spec.
+    """
+    fg_tokens, bg = _split_spec(spec)
+    if 'reverse' in fg_tokens:
+        return _token_hex(bg, _FG_HEX) if bg is not None else None
+    return _first_foreground(fg_tokens, _FG_HEX)
 
 
 def spec_to_css(spec: Union[str, int, None]) -> str:
