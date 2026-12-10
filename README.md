@@ -15,13 +15,23 @@
   <a href="https://pypi.org/project/flexablelib/"><img alt="Development status" src="https://img.shields.io/pypi/status/flexablelib?style=flat-square&color=F59E0B"></a>
   <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/pypi/l/flexablelib?style=flat-square&color=64748B"></a>
   <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/flexablelib/py.typed"><img alt="Typed" src="https://img.shields.io/badge/typing-py.typed-64748B?style=flat-square"></a>
+  <a href="https://pypi.org/project/flexablelib/#files"><img alt="Wheels" src="https://img.shields.io/pypi/wheel/flexablelib?style=flat-square&color=64748B"></a>
+  <a href="https://pepy.tech/project/flexablelib"><img alt="Total downloads" src="https://img.shields.io/pepy/dt/flexablelib?style=flat-square&color=F59E0B&label=downloads%20total"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/wiki"><b>Documentation (wiki)</b></a> ·
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/discussions">Discussions</a> ·
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/docs/COMPARISON.md">Comparison</a> ·
+  <a href="https://github.com/Opus-Perpetuus/flexablelib/blob/main/CONTRIBUTING.md">Contributing</a>
 </p>
 
 ---
 
 **flexablelib** turns rows and columns into readable tables for terminals, logs,
 reports and docs. It has **no runtime dependencies**, ships **prebuilt wheels
-with an optional C speed-up**, and is covered by **4,500+ tests** on Python
+with an optional C speed-up**, and is covered by **5,400+ tests** on Python
 3.8 – 3.14 (Linux, Windows, macOS).
 
 Since 3.3.0 the same library builds **complete interactive terminal
@@ -231,7 +241,7 @@ not a claim that it is impossible there.
 | Text written on borders | ✓ | — | — | — |
 | Wrap / truncate / ellipsis overflow | ✓ | — | max width | ✓ |
 | Sorting, pagination | ✓ | — | ✓ | — |
-| Exports | CSV, MD, HTML, Excel, RST, AsciiDoc, LaTeX | HTML, LaTeX, MD, RST, org, jira, … | HTML, CSV, JSON, LaTeX | — (console) |
+| Exports | CSV, MD, HTML, Excel, RST, AsciiDoc, LaTeX | HTML, LaTeX, MD, RST, org, jira, … | HTML, CSV, JSON, LaTeX | console capture as HTML / SVG / text |
 | Readers | CSV, Markdown, HTML, dicts, pandas, Excel | — | CSV, DB cursor, HTML | — |
 | Nested tables | ✓ | — | — | ✓ (renderables) |
 
