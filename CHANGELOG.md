@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.21] - 2026-12-15
+
+### Fixed
+- **16-bit PGM/PPM pictures** (read without Pillow): a maxval above 255
+  but below 65535 (10-bit `1023`, 12-bit `4095`, `300`...) kept only the
+  high byte of each sample, so the picture came out in 1 to 16 levels
+  (with maxval 300 a sample of 255 was black). Each sample is now scaled
+  by the whole maxval.
+- **A list or tuple as a cell value**: it was taken for an already
+  wrapped cell and the table raised `TypeError`. It is now written the
+  way `str` writes it, like a dict or a set; the stored value is kept.
+
 ## [3.7.20] - 2026-12-14
 
 ### Fixed
