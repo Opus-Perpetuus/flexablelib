@@ -4,6 +4,8 @@
   into card mode in ``render(width)``.
 - In card mode a title with ``title_position='border'`` falls back to the
   line right above the cards, under the subtitle, as above a table.
+- A Card, Grid or widget used as a cell value keeps its lines inside the
+  cell instead of breaking the frame.
 """
 
 import pytest
@@ -77,4 +79,35 @@ class TestBorderTitleInCardMode(object):
         out = [line.strip() for line in _lines(table.render(width=30))]
         assert out[:3] == ['one', 'two', 'Short']
 
+
+def _rectangular(text):
+    lines = strip_ansi(text).split('\n')
+    widths = {visible_width(line) for line in lines}
+    return len(widths) == 1 and all(
+        line[:1] in '+|╭│╰├' for line in lines)
+
+
+class TestRenderableCells(object):
+    def test_card_in_cell_keeps_the_frame(self):
+        card = Card('C', body='hello world')
+        out = str(Table([['x', card], [card, 'y']], headers=['a', 'b']))
+        assert _rectangular(out), out
+        lines = _lines(out)
+        assert '|                 | │ hello world │ |' in lines
+        assert lines == _lines(str(Table(
+            [['x', str(card)], [str(card), 'y']], headers=['a', 'b'])))
+
+    def test_small_grid_in_cell_keeps_the_frame(self):
+        grid = Grid([Card('C', body='hi')], width=20)
+        out = str(Table([['x', grid]], headers=['a', 'b']))
+        assert _rectangular(out), out
+
+    @pytest.mark.parametrize('style', ['rounded', 'markdown', 'ascii_rows'])
+    def test_card_in_cell_other_styles(self, style):
+        card = Card('C', body='hello world')
+        out = str(Table([['x', card]], headers=['a', 'b'],
+                        style_name=style))
+        widths = {visible_width(line)
+                  for line in strip_ansi(out).split('\n')}
+        assert len(widths) == 1, out
 

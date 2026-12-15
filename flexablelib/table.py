@@ -3696,6 +3696,14 @@ class Table(object):
             formatted = value.compose()
         else:
             formatted = value
+            if not isinstance(value, (str, bytes, int, float)) and \
+                    hasattr(value, 'render'):
+                # A Card, Grid or widget draws several lines; left as an
+                # object, its lines were not split and the continuation
+                # lines started at column 0, breaking the frame.
+                text = str(value)
+                if '\n' in text:
+                    formatted = text
 
         if self.__strip_cells and isinstance(formatted, str):
             formatted = formatted.strip()
