@@ -6511,9 +6511,13 @@ class Table(object):
 
     def __fits_legibly(self, width, hidden, compact):
         """Whether the table fits ``width`` (squeezed if ``compact``)."""
+        # The title, subtitle and caption wrap to the width on their own,
+        # so a long one must not count as the table being too wide: it
+        # used to push a table that fits into card mode.
         natural = self.__compose_with(
             hide_columns=hidden, max_width=10 ** 6, expand_to_window=False,
-            table_align=None, too_narrow_message=None)
+            table_align=None, too_narrow_message=None,
+            title=None, subtitle=None, caption=None)
         natural_w = max((visible_width(line) for line in natural.split('\n')),
                         default=0)
         if natural_w <= width:
@@ -6578,12 +6582,23 @@ class Table(object):
         opts = self.__card_options
         cards = self.to_cards()
         lines = []
+        labels = []
         if self.__title:
-            lines.append(self.__aligned_label(self.__title, width,
-                                              self.__title_color, width))
+            labels.append(('title', self.__aligned_label(
+                self.__title, width, self.__title_color, width)))
         if self.__subtitle:
             for line in self.__subtitle.split('\n'):
-                lines.append(self.__aligned_label(line, width, 'dim', width))
+                labels.append(('subtitle', self.__aligned_label(
+                    line, width, 'dim', width)))
+        if self.__title and self.__title_position == 'border':
+            # A border title has no rule to sit in here, so it falls back
+            # to the line right above the cards, under the subtitle, as it
+            # does above a table.
+            labels = ([l for k, l in labels if k == 'subtitle']
+                      + [l for k, l in labels if k == 'title'])
+        else:
+            labels = [l for _, l in labels]
+        lines.extend(labels)
         if cards:
             min_width = opts.get('min_width')
             if min_width is None:
