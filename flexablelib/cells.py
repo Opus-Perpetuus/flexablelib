@@ -537,6 +537,12 @@ def __wrap_cell(cell: Any) -> Union[List[str], Any]:
         else:
             # Return a list with empty string in case of empty cell.
             return ['']
+    elif isinstance(cell, (list, tuple)):
+        # A list or tuple given as a cell value is one value, written the
+        # way ``str`` writes it -- like a dict or a set. Kept as it is it
+        # looked like an already wrapped cell to the rest of the pipeline
+        # and the table raised TypeError.
+        return __wrap_cell(str(cell))
     else:
         # If the cell is not a string, return it as it is.
         return [cell]
