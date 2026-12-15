@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.20] - 2026-12-14
+
+### Fixed
+- **A long title, subtitle or caption no longer turns a table that fits
+  into cards**: `render(width)` measured the natural width with the labels
+  unbounded, so a title wider than `width` made it give up on the table
+  even when every column fit. Labels wrap on their own and no longer
+  count toward that width.
+- **Border title above cards**: in card mode a title with
+  `title_position='border'` (which has no rule to sit in there) was drawn
+  above the subtitle; it now falls back to the line right above the
+  cards, under the subtitle, as it does above a table.
+- **Card, Grid or widget in a cell**: a multiline renderable used as a
+  cell value was kept as an object, so its lines were not split and the
+  continuation lines started at column 0, breaking the frame. It is now
+  drawn like a nested table.
+
 ## [3.7.19] - 2026-12-10
 
 ### Changed
