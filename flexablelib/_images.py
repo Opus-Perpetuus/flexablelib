@@ -412,10 +412,16 @@ def decode_pnm(data):
             if len(raw) < size:
                 raise ImageError('PNM truncado')
             if wide:
-                raw = raw[0::2]
-                maxval >>= 8
-            values = raw if maxval == 255 else bytes(
-                min(255, v * 255 // max(1, maxval)) for v in raw)
+                # Two bytes per sample, most significant first, scaled by
+                # the whole maxval: keeping only the high byte turned a
+                # maxval of 300 or 1023 into 1 or 3 levels.
+                values = bytes(
+                    min(255, ((raw[i] << 8 | raw[i + 1]) * 255 +
+                              maxval // 2) // maxval)
+                    for i in range(0, size, 2))
+            else:
+                values = raw if maxval == 255 else bytes(
+                    min(255, v * 255 // max(1, maxval)) for v in raw)
     else:
         try:
             nums, pos = _pnm_tokens(data, n * channels, pos)
