@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.22] - 2026-12-15
+
+### Fixed
+- **Same widths with and without the C extension**: the pure-Python
+  fallback asked the interpreter's `unicodedata`, while the extension
+  uses tables generated from Unicode 16. On Python 3.8 to 3.13, which
+  ship an older Unicode, about 235 characters (the trigrams `☰`, the
+  hexagrams `䷀` and others Unicode 16 made wide) measured one column
+  without the extension and two with it, so the same table drew a
+  different border depending on what was installed. Both backends now
+  read the same generated tables.
+
 ## [3.7.21] - 2026-12-15
 
 ### Fixed
