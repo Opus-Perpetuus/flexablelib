@@ -35,8 +35,7 @@ from .text_width import (
     expand_tabs,
     pad_to_width,
     strip_ansi,
-    tokenize,
-    measured_clusters,
+    measured_tokens,
     wrap_to_width,
 )
 from .utils import get_window_size
@@ -183,15 +182,10 @@ def _splice(line, start, end, replacement):
     """Replace visible columns ``[start, end)``; keep any escapes inside."""
     before, inside, after = [], [], []
     column = 0
-    for kind, value in tokenize(line):
-        if kind == 'ansi':
-            (before if column < start else inside if column < end
-             else after).append(value)
-            continue
-        for cluster, width in measured_clusters(value):
-            (before if column < start else inside if column < end
-             else after).append(cluster)
-            column += width
+    for _, value, width in measured_tokens(line):
+        (before if column < start else inside if column < end
+         else after).append(value)
+        column += width
     kept = ''.join(token for token in inside if token.startswith('\x1b'))
     return ''.join(before) + replacement + kept + ''.join(after)
 
@@ -378,13 +372,12 @@ def _title_clusters(text):
     one cell of a border line -- not an escape spread over five."""
     out = []
     escapes = ''
-    for kind, piece in tokenize(text):
+    for kind, cluster, w in measured_tokens(text):
         if kind == 'ansi':
-            escapes += piece
+            escapes += cluster
             continue
-        for cluster, w in measured_clusters(piece):
-            out.append((escapes + cluster, w))
-            escapes = ''
+        out.append((escapes + cluster, w))
+        escapes = ''
     if escapes and out:
         cluster, w = out[-1]
         out[-1] = (cluster + escapes, w)
