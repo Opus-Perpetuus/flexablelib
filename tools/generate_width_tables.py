@@ -11,7 +11,12 @@ after a CPython upgrade brings in a new Unicode revision:
 
     python3 tools/generate_width_tables.py
 
-It rewrites flexablelib/_width_tables.h in place.
+It rewrites flexablelib/_width_tables.h in place, together with
+flexablelib/_width_data.py, the same ranges as Python tuples. The pure-Python
+fallback reads those instead of asking `unicodedata` at runtime: otherwise
+the answer depends on the interpreter's Unicode revision (12.1 on 3.8, 15.1
+on 3.13, 16.0 on 3.14) while the extension's tables are fixed when they are
+generated, and the two backends drew the same table at different widths.
 """
 
 import sys
@@ -19,6 +24,7 @@ import unicodedata
 
 MAX_CODEPOINT = 0x110000
 HEADER_PATH = 'flexablelib/_width_tables.h'
+PYTHON_PATH = 'flexablelib/_width_data.py'
 # The frame extension ships its own copy (it is a separate distribution).
 EXTRA_HEADER_PATHS = ['packages/speedups/flexablelib_speedups/_width_tables.h']
 
@@ -27,8 +33,8 @@ def classify(codepoint: int) -> int:
     """
     Width of a codepoint: 0, 1, or 2.
 
-    Mirrors `text_width.char_width` exactly. Any change here must be made there
-    too, or the extension and the fallback will render differently.
+    This is the single definition of character width: both the C tables and
+    the Python tables that `text_width.char_width` searches come from it.
     """
     if codepoint == 0:
         return 0
@@ -71,6 +77,19 @@ def format_table(name: str, ranges) -> str:
     return '\n'.join(lines)
 
 
+def format_python(name: str, ranges) -> str:
+    """Starts and ends as two parallel tuples, ready for `bisect`."""
+    out = []
+    for suffix, values in (('STARTS', [start for start, _ in ranges]),
+                           ('ENDS', [end for _, end in ranges])):
+        out.append(f'{name}_{suffix} = (')
+        for index in range(0, len(values), 8):
+            chunk = values[index:index + 8]
+            out.append('    ' + ' '.join(f'0x{value:05X},' for value in chunk))
+        out.append(')')
+    return '\n'.join(out)
+
+
 def main() -> int:
     zero_ranges = build_ranges(0)
     wide_ranges = build_ranges(2)
@@ -108,6 +127,26 @@ struct width_range {{
     for path in [HEADER_PATH] + EXTRA_HEADER_PATHS:
         with open(path, 'w') as handle:
             handle.write(header)
+
+    python_source = f'''"""
+Unicode width tables for the pure-Python fallback.
+
+GENERATED FILE -- do not edit by hand.
+Regenerate with: python3 tools/generate_width_tables.py
+
+Built against Unicode {unicodedata.unidata_version} (CPython {sys.version_info.major}.{sys.version_info.minor}), the same
+ranges as _width_tables.h, so the C extension and the fallback agree on every
+codepoint whatever Unicode revision the running interpreter ships.
+"""
+
+UNICODE_VERSION = '{unicodedata.unidata_version}'
+
+{format_python('ZERO_WIDTH', zero_ranges)}
+
+{format_python('WIDE', wide_ranges)}
+'''
+    with open(PYTHON_PATH, 'w') as handle:
+        handle.write(python_source)
 
     print(f'Unicode {unicodedata.unidata_version}: '
           f'{len(zero_ranges)} zero-width ranges, '

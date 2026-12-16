@@ -21,8 +21,15 @@ the fallback, and the two must agree exactly.
 """
 
 import re
-import unicodedata
+from bisect import bisect_right
 from typing import Iterator, List, Tuple
+
+from ._width_data import (
+    WIDE_ENDS,
+    WIDE_STARTS,
+    ZERO_WIDTH_ENDS,
+    ZERO_WIDTH_STARTS,
+)
 
 # Matches the escape sequences a terminal consumes without advancing the cursor.
 #
@@ -97,24 +104,18 @@ def char_width(char: str) -> int:
         return cached
 
     codepoint = ord(char)
-    if codepoint == 0:
+    # The ranges come from tools/generate_width_tables.py, the same tables
+    # the C extension is built with. Asking unicodedata here made the answer
+    # depend on the interpreter's Unicode revision: on 3.8-3.13 the trigrams
+    # (U+2630) and hexagrams (U+4DC0), which Unicode 16 made wide, measured
+    # one column in Python and two in C, so a table drew differently
+    # depending on whether the extension was installed.
+    index = bisect_right(ZERO_WIDTH_STARTS, codepoint) - 1
+    if index >= 0 and codepoint <= ZERO_WIDTH_ENDS[index]:
         width = 0
-    elif codepoint < 32 or 0x7F <= codepoint < 0xA0:
-        # Control characters. They do not advance the cursor predictably, and
-        # they have no business in a table cell, but they must not be counted.
-        width = 0
-    elif unicodedata.category(char) in ('Mn', 'Me', 'Cf'):
-        width = 0
-    elif 0x1160 <= codepoint <= 0x11FF or 0xD7B0 <= codepoint <= 0xD7FF:
-        # Conjoining Hangul jamo. Decomposed Korean (NFD, as macOS stores
-        # file names) spells each syllable as a two-column leading consonant
-        # followed by these; counting them one column each measured '가'
-        # three columns wide and pushed every border after it.
-        width = 0
-    elif unicodedata.east_asian_width(char) in ('W', 'F'):
-        width = 2
     else:
-        width = 1
+        index = bisect_right(WIDE_STARTS, codepoint) - 1
+        width = 2 if index >= 0 and codepoint <= WIDE_ENDS[index] else 1
 
     _width_cache[char] = width
     return width
