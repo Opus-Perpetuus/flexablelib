@@ -573,14 +573,22 @@ def _split_pipe_row(body: str) -> List[str]:
     ``to_markdown`` writes a literal pipe as ``\\|``; splitting on every
     ``|`` cut such a cell in two and left a stray backslash behind, so the
     table did not round-trip.
+
+    A pipe after a run of backslashes is always escaped, as on GitHub; the
+    writer doubles the backslashes before a pipe, so ``2k + 1`` of them stand
+    for ``k`` literal ones and the pipe.
     """
     cells, current, i = [], [], 0
     while i < len(body):
         ch = body[i]
-        if ch == '\\' and i + 1 < len(body) and body[i + 1] == '|':
-            current.append('|')
-            i += 2
-            continue
+        if ch == '\\':
+            run = i
+            while run < len(body) and body[run] == '\\':
+                run += 1
+            if run < len(body) and body[run] == '|':
+                current.append('\\' * ((run - i - 1) // 2) + '|')
+                i = run + 1
+                continue
         if ch == '|':
             cells.append(''.join(current))
             current = []
