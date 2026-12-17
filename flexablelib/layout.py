@@ -1752,11 +1752,18 @@ class Grid(object):
                     inner = max(1, slot - 2 * pad)
                     try:
                         text = _render_child(cell.child, inner)
-                        break
                     except ValueError:
                         if not stacked or pad == 0:
                             raise
                         pad -= 1
+                        continue
+                    # Content that cannot get narrower (a wide character
+                    # in a one-column slot) takes the padding before it
+                    # would be cut away.
+                    if pad and _block_width(text) > inner:
+                        pad -= 1
+                        continue
+                    break
                 out.append([cell, r, c, rs, cs, inner, text])
             return out
 
