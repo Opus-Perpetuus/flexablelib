@@ -324,6 +324,20 @@ def _markdown_rule(alignment: str, width: int) -> str:
     return ':' + '-' * (width - 1)
 
 
+def _escape_markdown_pipes(text: str) -> str:
+    """
+    Escape every ``|`` as ``\\|`` and double the backslashes right before it.
+
+    GitHub reads any ``\\|`` in a table row as an escaped pipe, whatever
+    precedes it, and then drops that backslash. A cell holding ``x\\|y`` was
+    written as ``x\\\\|y``, which renders as ``x|y``: the cell's own backslash
+    was eaten. Doubling the backslashes before a pipe keeps them.
+    """
+    if '|' not in text:
+        return text
+    return re.sub(r'(\\*)\|', lambda m: m.group(1) * 2 + '\\|', text)
+
+
 def to_markdown(table, include_index: bool = False,
                 align: bool = True) -> str:
     """
@@ -345,7 +359,7 @@ def to_markdown(table, include_index: bool = False,
         return ''
 
     def cell(value):
-        return _one_line(_plain(value)).replace('|', '\\|')
+        return _escape_markdown_pipes(_one_line(_plain(value)))
 
     header_texts = [cell(header) for header in headers]
     row_texts = [[cell(value) for value in row] for row in view.text]

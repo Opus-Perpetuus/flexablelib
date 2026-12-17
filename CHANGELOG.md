@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.23] - 2026-12-16
+
+### Fixed
+- **An emoji selector after an escape** (`'⚠\x1b[0m\ufe0f'`): U+FE0F
+  still makes the character before it two columns wide, and
+  `visible_width` counted it so, but `partition_by_width`,
+  `truncate_to_width`, `splice_by_width`, `expand_tabs`, the frame
+  slices and the C frame cut gave it no width and worked one column
+  short. They now count it the same way, in C and in Python.
+- **Backslashes before a pipe in Markdown**: `to_markdown` escaped `|`
+  as `\|` but left the backslashes before it alone, and GitHub drops the
+  backslash of any `\|`, so a cell holding `x\|y` rendered as `x|y`.
+  Backslashes right before a pipe are now doubled, and `from_markdown`
+  reads them back.
+
 ## [3.7.22] - 2026-12-15
 
 ### Fixed

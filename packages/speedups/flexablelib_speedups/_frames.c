@@ -216,14 +216,15 @@ buf_finish(buf_t *b)
  * Append `text` cut to `budget` columns, then `suffix` (and a reset when an
  * escape was seen), exactly as text_width.truncate_to_width does after its
  * early returns. Clusters are a character plus the emoji selectors after it,
- * counted within one run of text (an escape ends the cluster).
+ * counted within one run of text (an escape ends the cluster); a selector
+ * after an escape is a one-column cluster when it promotes, as in measure().
  */
 static int
 cut_into(buf_t *b, int kind, const void *data, Py_ssize_t length,
          Py_ssize_t budget, PyObject *suffix)
 {
     Py_ssize_t pos = 0, used = 0;
-    int saw = 0;
+    int saw = 0, prev = 0;
     while (pos < length) {
         Py_UCS4 cp = PyUnicode_READ(kind, data, pos);
         Py_ssize_t end;
@@ -243,6 +244,14 @@ cut_into(buf_t *b, int kind, const void *data, Py_ssize_t length,
         end = pos + 1;
         while (end < length && PyUnicode_READ(kind, data, end) == VS16) end++;
         if (end > pos + 1 && w == 1) w = 2;
+        if (cp == VS16) {
+            /* a selector cut off from its character by an escape still
+               promotes it, as in measure(): one column of its own */
+            w = prev == 1 ? 1 : 0;
+            if (w) prev = 2;
+        } else {
+            prev = w;
+        }
         if (used + w > budget) {
             if (suffix && buf_put_str(b, suffix) < 0) return -1;
             if (saw && buf_put_ascii(b, "\x1b[0m") < 0) return -1;
@@ -346,7 +355,7 @@ static PyObject *
 slice_impl(PyObject *text, Py_ssize_t start, Py_ssize_t width)
 {
     int kind; const void *data; Py_ssize_t length, pos = 0, col = 0, produced = 0, end;
-    int saw = 0;
+    int saw = 0, prev = 0;
     buf_t b;
     if (unpack(text, &kind, &data, &length) < 0) return NULL;
     if (width <= 0) return PyUnicode_FromString("");
@@ -370,6 +379,12 @@ slice_impl(PyObject *text, Py_ssize_t start, Py_ssize_t width)
         stop = pos + 1;
         while (stop < length && PyUnicode_READ(kind, data, stop) == VS16) stop++;
         if (stop > pos + 1 && w == 1) w = 2;
+        if (cp == VS16) {
+            w = prev == 1 ? 1 : 0;   /* stranded selector, as in measure() */
+            if (w) prev = 2;
+        } else {
+            prev = w;
+        }
         if (col >= start) {
             if (col + w <= end) {
                 for (k = pos; k < stop; k++)

@@ -20,8 +20,7 @@ and :func:`use` switches at run time (for benchmarks and tests).
 import os
 
 from .text_width import (
-    measured_clusters as _clusters,
-    tokenize as _tokenize,
+    measured_tokens as _tokens,
     truncate_to_width as _py_truncate,
 )
 # Measuring, stripping and padding go through flexablelib.fast, so the
@@ -79,28 +78,25 @@ def _py_slice_columns(text, start, width):
     out = []
     col = produced = 0
     saw = False
-    for kind, value in _tokenize(text):
+    for kind, cluster, w in _tokens(text):
         if col >= end:
             break
         if kind == 'ansi':
-            out.append(value)
+            out.append(cluster)
             saw = True
             continue
-        for cluster, w in _clusters(value):
-            if col >= end:
-                break
-            if col >= start:
-                if col + w <= end:
-                    out.append(cluster)
-                    produced += w
-                else:
-                    out.append(' ' * (end - col))
-                    produced += end - col
-            elif col + w > start:
-                n = min(col + w, end) - start
-                out.append(' ' * n)
-                produced += n
-            col += w
+        if col >= start:
+            if col + w <= end:
+                out.append(cluster)
+                produced += w
+            else:
+                out.append(' ' * (end - col))
+                produced += end - col
+        elif col + w > start:
+            n = min(col + w, end) - start
+            out.append(' ' * n)
+            produced += n
+        col += w
     if produced < width:
         out.append(' ' * (width - produced))
     if saw:

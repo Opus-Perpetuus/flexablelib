@@ -165,6 +165,33 @@ def measured_clusters(text: str) -> Iterator[Tuple[str, int]]:
         yield pending, pending_width
 
 
+def measured_tokens(text: str) -> Iterator[Tuple[str, str, int]]:
+    """
+    Walk a string as ('ansi', sequence, 0) and ('text', cluster, width).
+
+    The clusters are those of `measured_clusters`, with one difference: an
+    emoji presentation selector cut off from its character by an escape
+    (``'⚠\\x1b[0m\\ufe0f'``) still promotes that character, as it does on a
+    terminal and in `visible_width`. Walking each run of text on its own
+    gave that selector no width, so the cutting functions counted one
+    column fewer than `visible_width` and a padded cell came out one too
+    wide. The stranded selector is its own cluster, one column wide.
+    """
+    previous = 0
+    for kind, value in tokenize(text):
+        if kind == 'ansi':
+            yield kind, value, 0
+            continue
+        for cluster, width in measured_clusters(value):
+            if cluster[0] == VARIATION_SELECTOR_16:
+                width = 1 if previous == 1 else 0
+                if width:
+                    previous = 2
+            else:
+                previous = width
+            yield 'text', cluster, width
+
+
 def visible_width(text: str) -> int:
     """
     Terminal columns occupied by a string.
@@ -199,21 +226,19 @@ def expand_tabs(text: str, tabsize: int = 8) -> str:
     size = max(int(tabsize), 1)
     out = []
     column = 0
-    for kind, token in tokenize(text):
+    for kind, cluster, width in measured_tokens(text):
         if kind == 'ansi':
-            out.append(token)
-            continue
-        for cluster, width in measured_clusters(token):
-            if cluster == '\t':
-                step = size - column % size
-                out.append(' ' * step)
-                column += step
-            elif cluster in ('\n', '\r'):
-                out.append(cluster)
-                column = 0
-            else:
-                out.append(cluster)
-                column += width
+            out.append(cluster)
+        elif cluster == '\t':
+            step = size - column % size
+            out.append(' ' * step)
+            column += step
+        elif cluster in ('\n', '\r'):
+            out.append(cluster)
+            column = 0
+        else:
+            out.append(cluster)
+            column += width
     return ''.join(out)
 
 
@@ -262,19 +287,12 @@ def partition_by_width(text: str, start: int, end: int) -> Tuple[str, str, str]:
     after: List[str] = []
     column = 0
 
-    for kind, value in tokenize(text):
-        if kind == 'ansi':
-            bucket = (before if column < start
-                      else inside if column < end
-                      else after)
-            bucket.append(value)
-            continue
-        for cluster, cluster_width in measured_clusters(value):
-            bucket = (before if column < start
-                      else inside if column < end
-                      else after)
-            bucket.append(cluster)
-            column += cluster_width
+    for _, value, cluster_width in measured_tokens(text):
+        bucket = (before if column < start
+                  else inside if column < end
+                  else after)
+        bucket.append(value)
+        column += cluster_width
 
     return ''.join(before), ''.join(inside), ''.join(after)
 
@@ -428,19 +446,15 @@ def truncate_to_width(text: str, width: int, suffix: str = '...') -> str:
     pieces = []
     saw_ansi = False
 
-    for kind, value in tokenize(text):
+    for kind, cluster, cluster_w in measured_tokens(text):
         if kind == 'ansi':
-            pieces.append(value)
+            pieces.append(cluster)
             saw_ansi = True
             continue
-        for cluster, cluster_w in measured_clusters(value):
-            if used + cluster_w > budget:
-                pieces.append(suffix)
-                if saw_ansi:
-                    pieces.append(_RESET)
-                return ''.join(pieces)
-            pieces.append(cluster)
-            used += cluster_w
+        if used + cluster_w > budget:
+            break
+        pieces.append(cluster)
+        used += cluster_w
 
     pieces.append(suffix)
     if saw_ansi:
