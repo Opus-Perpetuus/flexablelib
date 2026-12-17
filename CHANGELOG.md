@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.24] - 2026-12-16
+
+### Fixed
+- **Several colours in one half of a spec** (`'black on white black'`,
+  `'red #00ff00'`, or what composing two specs gives): the terminal
+  draws the last colour of each half, but the contrast check
+  (`spec_colors`, `Theme.contrast()`), the HTML/CSS export and the cell
+  background read the first one, so black text on a black background
+  was reported as 21:1 and exported as black on white. They now read
+  the last colour, the one on screen.
+
 ## [3.7.23] - 2026-12-16
 
 ### Fixed
