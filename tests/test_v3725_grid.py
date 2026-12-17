@@ -38,3 +38,13 @@ def test_padding_stays_when_content_fits():
     out = Grid(['ab', 'cd'], border='single',
                column_widths=[4, 4]).render(width=11)
     assert out.split('\n')[1] == '│ ab │ cd │'
+
+
+def test_wide_char_in_one_column_track_stacks_instead_of_vanishing():
+    out = Grid(['中', 'x'], columns=2, gap=1).render(width=3)
+    assert '中' in out and 'x' in out
+    assert max(visible_width(line) for line in out.split('\n')) <= 3
+
+
+def test_one_column_tracks_that_fit_keep_their_columns():
+    assert Grid(['a', 'b'], columns=2, gap=1).render(width=3) == 'a b'

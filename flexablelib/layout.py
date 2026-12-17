@@ -1760,9 +1760,13 @@ class Grid(object):
                     # Content that cannot get narrower (a wide character
                     # in a one-column slot) takes the padding before it
                     # would be cut away.
-                    if pad and _block_width(text) > inner:
-                        pad -= 1
-                        continue
+                    if _block_width(text) > inner:
+                        if pad:
+                            pad -= 1
+                            continue
+                        if not stacked:
+                            # It would be cut: stack like a refused slot.
+                            raise ValueError('child wider than its slot')
                     break
                 out.append([cell, r, c, rs, cs, inner, text])
             return out
