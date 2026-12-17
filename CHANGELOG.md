@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.25] - 2026-12-17
+
+### Fixed
+- **Wide characters cut out of narrow `Grid` slots**: a bordered cell's
+  padding only left one column of content, so a CJK character or emoji
+  (two columns, it cannot wrap narrower) in a three-column track was cut
+  away (`'👍🏽'` came out as an empty cell). The padding now gives way, one
+  column a side at a time, to content that does not fit. A child still
+  wider than its track once the padding is gone (`'中'` in a one-column
+  track) makes the grid stack in one column, as a card that refuses its
+  column does, instead of vanishing from the output.
+
 ## [3.7.24] - 2026-12-16
 
 ### Fixed
