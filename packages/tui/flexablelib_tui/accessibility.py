@@ -411,20 +411,22 @@ def spec_colors(spec):
         fg_part, bg_part = '', text[3:]
     else:
         fg_part, _, bg_part = text.partition(' on ')
+    # parse_spec emits every colour and the terminal keeps the last one, so
+    # 'black on white black' is black on black: the last colour wins.
     fg = None
     attrs = []
     for token in fg_part.split():
         if token in _ATTRS:
             attrs.append(token)
-        elif fg is None:
-            fg = parse_color(token)
+        else:
+            fg = parse_color(token) or fg
     bg = None
     for token in bg_part.split():
         # Attributes may follow the background too ('black on cyan reverse').
         if token in _ATTRS:
             attrs.append(token)
-        elif bg is None:
-            bg = parse_color(token)
+        else:
+            bg = parse_color(token) or bg
     return fg, bg, tuple(attrs)
 
 

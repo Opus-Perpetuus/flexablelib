@@ -345,10 +345,12 @@ def _split_spec(spec: Union[str, int, None]):
     bg_token = None
     # Attributes may sit on either side of the background colour
     # ('white on bold blue', 'black on cyan bold'), as parse_spec allows.
+    # parse_spec emits every colour and the terminal keeps the last one, so
+    # 'black on white black' paints black: the last background wins here too.
     for token in background_part.split():
         if token in ATTRIBUTES:
             fg_tokens.append(token)
-        elif bg_token is None:
+        else:
             bg_token = token
     return fg_tokens, bg_token
 
@@ -395,7 +397,8 @@ def _token_hex(token: str, named: dict) -> Optional[str]:
 
 
 def _first_foreground(fg_tokens: list, named: dict) -> Optional[str]:
-    for token in fg_tokens:
+    # The terminal keeps the last colour of a run ('red blue' is blue).
+    for token in reversed(fg_tokens):
         if token in ATTRIBUTES:
             continue
         found = _token_hex(token, named)
