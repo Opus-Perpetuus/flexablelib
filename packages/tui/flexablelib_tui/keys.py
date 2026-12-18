@@ -39,6 +39,8 @@ A :class:`Key` is a ``str`` (its name), so ``key == 'ctrl+s'`` works and keys
 can be dictionary keys of key bindings.
 """
 
+import codecs
+
 __all__ = ['Key', 'MouseEvent', 'KeyParser', 'WindowsKeyParser',
            'parse_keys', 'MODIFIERS', 'split_key', 'compose_key',
            'normalize_key', 'key_label']
@@ -421,7 +423,7 @@ class KeyParser(object):
 
     def __init__(self, kitty=False, releases=False):
         self._buffer = ''
-        self._bytes = b''
+        self._decoder = codecs.getincrementaldecoder('utf-8')('replace')
         self._paste = None
         self._mouse_down = 0
         self.kitty = kitty
@@ -431,21 +433,15 @@ class KeyParser(object):
     @property
     def pending(self):
         """Whether input is held back waiting for the rest of a sequence."""
-        return bool(self._buffer or self._bytes or self._paste is not None)
+        return bool(self._buffer or self._decoder.getstate()[0]
+                    or self._paste is not None)
 
     def _decode(self, data):
         if isinstance(data, str):
+            if self._decoder.getstate()[0]:
+                return self._decoder.decode(b'', final=True) + data
             return data
-        data = self._bytes + data
-        for cut in range(len(data), max(-1, len(data) - 4), -1):
-            try:
-                text = data[:cut].decode('utf-8')
-            except UnicodeDecodeError:
-                continue
-            self._bytes = data[cut:]
-            return text
-        self._bytes = b''
-        return data.decode('utf-8', 'replace')
+        return self._decoder.decode(data, final=False)
 
     def feed(self, data):
         """Parse ``data``; returns the complete keys found."""
@@ -496,6 +492,8 @@ class KeyParser(object):
     def flush(self):
         """Resolve held-back input when no more is coming (a lone Escape)."""
         keys = []
+        if self._decoder.getstate()[0]:
+            keys.extend(self.feed(self._decoder.decode(b'', final=True)))
         if self._paste is not None:
             keys.append(Key('paste', self._paste + self._buffer))
             self._paste = None
@@ -761,11 +759,15 @@ class KeyParser(object):
             cb, x, y = (int(p) for p in params.split(';'))
         except ValueError:
             return None
+        if x < 1 or y < 1:
+            return None
         return self._mouse_event(cb, x, y, not pressed)
 
     def _mouse_urxvt(self, fields):
         cb, x, y = (_first(fields, k, 0) for k in range(3))
         cb -= 32
+        if cb < 0 or x < 1 or y < 1:
+            return None
         return self._mouse_event(cb, x, y, (cb & 3) == 3 and not cb & 96)
 
     def _x10(self, buf, i, j):
