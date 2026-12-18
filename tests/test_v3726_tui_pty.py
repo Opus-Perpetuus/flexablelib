@@ -77,14 +77,14 @@ class TestMouseBounds:
 class TestTerminalReadKeysNoStall:
 
     def test_split_escape_returns_without_waiting_full_timeout(self):
-        chunks = [b'\x1b', b'[A']
+        chunks = ['\x1b', '[A']
         calls = []
 
         term = Terminal(keyboard='legacy')
 
         def fake_read(timeout):
             calls.append(timeout)
-            return chunks.pop(0) if chunks else b''
+            return chunks.pop(0) if chunks else ''
 
         term._read_raw = fake_read
         keys = term.read_keys(timeout=5.0)
@@ -95,14 +95,14 @@ class TestTerminalReadKeysNoStall:
         assert calls[1] < 0.2
 
     def test_multi_chunk_paste_completes_without_extra_timeout(self):
-        chunks = [b'\x1b[200~hola ', b'mundo', b'\x1b[201~']
+        chunks = ['\x1b[200~hola ', 'mundo', '\x1b[201~']
         calls = []
 
         term = Terminal(keyboard='legacy')
 
         def fake_read(timeout):
             calls.append(timeout)
-            return chunks.pop(0) if chunks else b''
+            return chunks.pop(0) if chunks else ''
 
         term._read_raw = fake_read
         keys = term.read_keys(timeout=5.0)
