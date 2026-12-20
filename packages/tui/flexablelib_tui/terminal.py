@@ -365,12 +365,13 @@ class Terminal(object):
             data = self._read_raw(0.05 if timeout is None else timeout)
             if data:
                 keys.extend(self.parser.feed(data))
-            if self.parser.pending:
+            while self.parser.pending:
                 more = self._read_raw(ESCAPE_DELAY)
                 if more:
                     keys.extend(self.parser.feed(more))
-                    continue
-                keys.extend(self.parser.flush())
+                else:
+                    keys.extend(self.parser.flush())
+                    break
             keys = self._filter(keys, responses)
             if keys or timeout is not None or self._resized:
                 return keys

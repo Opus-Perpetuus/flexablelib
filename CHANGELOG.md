@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.26] - 2026-12-20
+
+### Fixed
+- **Stalled keys after an invalid UTF-8 byte in `KeyParser`**: a single invalid
+  byte (or a broken multi-byte sequence followed by ASCII) held back up to four
+  bytes in the decoder buffer, swallowing the next keypresses until more input
+  arrived, and `flush()` left incomplete UTF-8 bytes pending. `KeyParser` now
+  uses an incremental UTF-8 decoder that replaces invalid bytes immediately and
+  drains trailing incomplete bytes on `flush()`.
+- **Extra timeout wait in `Terminal.read_keys` on split sequences**: when an
+  escape sequence or bracketed paste arrived across two reads, `read_keys()`
+  looped back to wait another full `timeout` after completing the sequence. It
+  now drains pending chunks with `ESCAPE_DELAY` and returns as soon as the
+  sequence finishes.
+- **Out-of-range SGR and urxvt mouse reports**: malformed reports with zero
+  coordinates (`0;0`) or negative urxvt button codes produced negative cell
+  positions instead of being ignored like X10 reports.
+
 ## [3.7.25] - 2026-12-17
 
 ### Fixed
