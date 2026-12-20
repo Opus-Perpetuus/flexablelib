@@ -1,4 +1,5 @@
 """Regression tests for 3.7.26 TUI/PTY input fixes."""
+import io
 import os
 import sys
 import threading
@@ -126,7 +127,7 @@ class TestTerminalReadKeysNoStall:
         t = threading.Thread(target=sender)
         t.start()
         sin = os.fdopen(slave, 'rb', buffering=0)
-        sout = os.fdopen(os.dup(slave), 'w')
+        sout = io.StringIO()
         try:
             with Terminal(stdin=sin, stdout=sout, keyboard='legacy') as term:
                 t0 = time.monotonic()

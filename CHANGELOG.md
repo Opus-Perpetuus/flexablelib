@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
-## [3.7.26] - 2026-12-18
+## [3.7.26] - 2026-12-20
 
 ### Fixed
 - **Stalled keys after an invalid UTF-8 byte in `KeyParser`**: a single invalid
