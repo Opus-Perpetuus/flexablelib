@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.27] - 2026-12-20
+
+### Fixed
+- **Horizontal clipping in `overlay()`**: when `top` was placed with a negative
+  `x` or extended past `width`, `overlay()` drew off-screen columns at column 0
+  and stretched the row past `width`. It now clips `top` horizontally to
+  `[0, width)` and leaves rows untouched when no columns intersect the viewport.
+- **Width overflow in `BarChart.render()` at narrow widths**: when `width` was
+  too small to fit a label, separator space, and a 1-column bar (widths 1–2),
+  `BarChart` forced `bar_w = 1` while still prepending the label and space,
+  overflowing `width`. It now drops the label and separator so every line stays
+  within `width`.
+
 ## [3.7.26] - 2026-12-20
 
 ### Fixed
