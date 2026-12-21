@@ -330,8 +330,13 @@ class BarChart(_Widget):
         value_w = max(visible_width(v) for v in values) \
             if self.show_values else 0
         bar_w = width - label_w - 1 - (value_w + 1 if value_w else 0)
+        show_label = True
         if bar_w < 1:
-            bar_w, value_w = max(1, width - label_w - 1), 0
+            value_w = 0
+            bar_w = width - label_w - 1
+            if bar_w < 1:
+                show_label = False
+                bar_w = max(1, width)
         top = float(self.max) if self.max is not None else \
             builtins.max(v for _, v in rows)
         lines = []
@@ -342,8 +347,12 @@ class BarChart(_Widget):
                               show_percent=False, color=spec,
                               fill_char=self.fill_char, empty_char=' ',
                               empty_color=None, use_colors=self._active())
-            line = (self._paint(_fit_line(label, label_w), self.label_color) +
-                    ' ' + bar.bar(bar_w))
+            if show_label:
+                line = (self._paint(_fit_line(label, label_w),
+                                    self.label_color) +
+                        ' ' + bar.bar(bar_w))
+            else:
+                line = bar.bar(bar_w)
             if value_w:
                 line += ' ' + pad_to_width(shown, value_w, 'r')
             lines.append(line)

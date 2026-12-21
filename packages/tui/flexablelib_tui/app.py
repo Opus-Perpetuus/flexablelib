@@ -243,17 +243,26 @@ class Component(object):
 def overlay(base, top, x, y, width):
     """Lay the lines of ``top`` over ``base`` at column ``x``, row ``y``."""
     out = list(base)
+    if width <= 0:
+        return out
     for k, line in enumerate(top):
         row = y + k
         if row < 0 or row >= len(out):
             continue
         w = _fx.visible_width(line)
+        vis_start = max(0, x)
+        vis_end = min(width, x + w)
+        vis_w = vis_end - vis_start
+        if vis_w <= 0:
+            continue
         under = out[row]
-        left = _fx.slice_columns(under, 0, x) if x > 0 else ''
-        right_w = width - x - w
-        right = _fx.slice_columns(under, x + w, right_w) if right_w > 0 \
+        left = _fx.slice_columns(under, 0, vis_start) if vis_start > 0 else ''
+        clipped = line if (vis_start == x and vis_w == w) \
+            else _fx.slice_columns(line, vis_start - x, vis_w)
+        right_w = width - vis_end
+        right = _fx.slice_columns(under, vis_end, right_w) if right_w > 0 \
             else ''
-        out[row] = left + line + right
+        out[row] = left + clipped + right
     return out
 
 
