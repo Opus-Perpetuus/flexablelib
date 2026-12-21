@@ -56,6 +56,210 @@ cp_width(Py_UCS4 cp)
     return 1;
 }
 
+/*
+ * Emoji sequences that draw one glyph.
+ *
+ * Besides U+FE0F after an emoji, a cluster keeps together a skin-tone
+ * modifier (U+1F3FB-U+1F3FF) after an emoji modifier base, the two regional
+ * indicators of a flag, and a keycap (U+20E3) after a digit, '#' or '*'.
+ * A skin-tone modifier adds no width, and asks for the emoji presentation
+ * of a one-column base, so the sequence is two columns.
+ *
+ * U+FE0F only widens a character with the Unicode Emoji property: after a
+ * space or a letter it changes nothing on screen.
+ *
+ * `emoji_state` describes the last printable cluster, so a sequence cut by
+ * an escape sequence can be finished on the other side of it. The rules
+ * here must match measured_clusters() and measured_tokens() in
+ * flexablelib/text_width.py.
+ */
+#define KEYCAP 0x20E3
+
+typedef struct {
+    int width;       /* width of the last cluster */
+    Py_UCS4 base;    /* its first codepoint */
+    int selectors;   /* it ends with U+FE0F */
+    int modifiers;   /* it ends with a skin-tone modifier */
+    int indicators;  /* regional indicators in it */
+    int keycap;      /* it ends with U+20E3 */
+    int seen;        /* a printable cluster has been seen */
+} emoji_state;
+
+static void
+emoji_state_init(emoji_state *st)
+{
+    st->width = 0;
+    st->base = 0;
+    st->selectors = 0;
+    st->modifiers = 0;
+    st->indicators = 0;
+    st->keycap = 0;
+    st->seen = 0;
+}
+
+static int
+is_skin_tone(Py_UCS4 cp)
+{
+    return cp >= 0x1F3FB && cp <= 0x1F3FF;
+}
+
+static int
+is_regional_indicator(Py_UCS4 cp)
+{
+    return cp >= 0x1F1E6 && cp <= 0x1F1FF;
+}
+
+static int
+is_keycap_base(Py_UCS4 cp)
+{
+    return cp == 0x23 || cp == 0x2A || (cp >= 0x30 && cp <= 0x39);
+}
+
+static int
+is_emoji(Py_UCS4 cp)
+{
+    return in_ranges(emoji_ranges, EMOJI_RANGES_COUNT, cp);
+}
+
+static int
+is_modifier_base(Py_UCS4 cp)
+{
+    return in_ranges(modifier_base_ranges, MODIFIER_BASE_RANGES_COUNT, cp);
+}
+
+/*
+ * If `cp` continues the last cluster described by `st`, update `st` and
+ * return the columns `cp` adds (0, or 1 when it promotes a one-column
+ * character). Otherwise return -1 and leave `st` unchanged.
+ */
+static int
+emoji_continue(emoji_state *st, Py_UCS4 cp)
+{
+    if (!st->seen) {
+        return -1;
+    }
+    if (cp == VS16) {
+        int add = 0;
+        /* not after a keycap: '1\u20e3\ufe0f' stays as wide as '1\u20e3' */
+        if (st->width == 1 && !st->modifiers && !st->keycap && is_emoji(st->base)) {
+            add = 1;
+            st->width = 2;
+        }
+        st->selectors = 1;
+        return add;
+    }
+    if (is_skin_tone(cp) && is_modifier_base(st->base)) {
+        int add = st->width < 2 ? 2 - st->width : 0;
+        st->width = 2;
+        st->selectors = 0;
+        st->modifiers = 1;
+        st->indicators = 0;
+        return add;
+    }
+    if (cp == KEYCAP && is_keycap_base(st->base) && !st->modifiers) {
+        st->selectors = 0;
+        st->keycap = 1;
+        return 0;
+    }
+    if (is_regional_indicator(cp) && st->indicators == 1 && !st->selectors) {
+        st->indicators = 2;
+        st->width += 1;
+        return 1;
+    }
+    return -1;
+}
+
+/* Record a fresh cluster that starts with `cp` and is `width` columns. */
+static void
+emoji_start(emoji_state *st, Py_UCS4 cp, int width)
+{
+    st->width = width;
+    st->base = cp;
+    st->selectors = 0;
+    st->modifiers = is_skin_tone(cp);
+    st->indicators = is_regional_indicator(cp) ? 1 : 0;
+    st->keycap = cp == KEYCAP;
+    st->seen = 1;
+}
+
+/*
+ * Measure the cluster that starts at `pos` inside one run of text, the way
+ * measured_clusters() does: the character, plus the selectors, skin-tone
+ * modifiers, keycap or second regional indicator that belong to it. An
+ * escape ends the cluster. `*end` is the index after the cluster.
+ *
+ * The cluster is then reconciled with the state left by what came before
+ * (possibly across an escape), as measured_tokens() does, and `st` is
+ * updated. Returns the columns the cluster adds.
+ */
+static int
+emoji_cluster(int kind, const void *data, Py_ssize_t length, Py_ssize_t pos,
+              emoji_state *st, Py_ssize_t *end)
+{
+    Py_UCS4 cp = PyUnicode_READ(kind, data, pos);
+    Py_UCS4 last = cp;
+    Py_ssize_t stop = pos + 1;
+    int w = cp_width(cp);
+    int selectors = 0, modifiers = 0, keycap = 0;
+    int indicators = is_regional_indicator(cp) ? 1 : 0;
+    int add;
+    int pairs_before = is_regional_indicator(cp) && st->seen
+        && st->indicators == 1 && !st->selectors;
+
+    while (stop < length) {
+        Py_UCS4 next = PyUnicode_READ(kind, data, stop);
+        if (pairs_before && next != VS16) {
+            /* the first indicator pairs with the one before an escape;
+               the rest of the run is clustered on its own */
+            break;
+        }
+        if (next == VS16) {
+            if (w == 1 && !modifiers && !keycap && is_emoji(cp)) {
+                w = 2;
+            }
+            selectors = 1;
+        }
+        else if (is_skin_tone(next) && is_modifier_base(cp)) {
+            if (w < 2) {
+                w = 2;
+            }
+            selectors = 0;
+            modifiers = 1;
+            indicators = 0;
+        }
+        else if (next == KEYCAP && is_keycap_base(cp) && !modifiers) {
+            selectors = 0;
+            keycap = 1;
+        }
+        else if (is_regional_indicator(next) && indicators == 1 && !selectors) {
+            w += 1;
+            indicators = 2;
+        }
+        else {
+            break;
+        }
+        last = next;
+        stop++;
+    }
+    *end = stop;
+
+    add = emoji_continue(st, cp);
+    if (add >= 0) {
+        if (is_regional_indicator(cp)) {
+            /* pairs with the indicator before it: one column, and any
+               selector after it adds nothing (the pair is two already) */
+            return 1;
+        }
+        return add;
+    }
+    emoji_start(st, cp, w);
+    st->selectors = last == VS16;
+    st->modifiers = is_skin_tone(last);
+    st->keycap = keycap;   /* also when selectors follow the keycap */
+    st->indicators = indicators;
+    return w;
+}
+
 /* Length of the escape sequence at `start` (0 when there is none); the same
  * three families, in the same order, as the regex in text_width.py. */
 static Py_ssize_t
@@ -120,7 +324,8 @@ static Py_ssize_t
 measure(int kind, const void *data, Py_ssize_t length)
 {
     Py_ssize_t total = 0, pos = 0;
-    int prev = 0;
+    emoji_state st;
+    emoji_state_init(&st);
     while (pos < length) {
         Py_UCS4 cp = PyUnicode_READ(kind, data, pos);
         int w;
@@ -128,14 +333,12 @@ measure(int kind, const void *data, Py_ssize_t length)
             Py_ssize_t skip = seq_len(kind, data, length, pos);
             if (skip > 0) { pos += skip; continue; }
         }
-        if (cp == VS16) {
-            if (prev == 1) { total += 1; prev = 2; }
-            pos++;
-            continue;
+        w = emoji_continue(&st, cp);
+        if (w < 0) {
+            w = cp_width(cp);
+            emoji_start(&st, cp, w);
         }
-        w = cp_width(cp);
         total += w;
-        prev = w;
         pos++;
     }
     return total;
@@ -224,7 +427,9 @@ cut_into(buf_t *b, int kind, const void *data, Py_ssize_t length,
          Py_ssize_t budget, PyObject *suffix)
 {
     Py_ssize_t pos = 0, used = 0;
-    int saw = 0, prev = 0;
+    int saw = 0;
+    emoji_state st;
+    emoji_state_init(&st);
     while (pos < length) {
         Py_UCS4 cp = PyUnicode_READ(kind, data, pos);
         Py_ssize_t end;
@@ -240,18 +445,7 @@ cut_into(buf_t *b, int kind, const void *data, Py_ssize_t length,
                 continue;
             }
         }
-        w = cp_width(cp);
-        end = pos + 1;
-        while (end < length && PyUnicode_READ(kind, data, end) == VS16) end++;
-        if (end > pos + 1 && w == 1) w = 2;
-        if (cp == VS16) {
-            /* a selector cut off from its character by an escape still
-               promotes it, as in measure(): one column of its own */
-            w = prev == 1 ? 1 : 0;
-            if (w) prev = 2;
-        } else {
-            prev = w;
-        }
+        w = emoji_cluster(kind, data, length, pos, &st, &end);
         if (used + w > budget) {
             if (suffix && buf_put_str(b, suffix) < 0) return -1;
             if (saw && buf_put_ascii(b, "\x1b[0m") < 0) return -1;
@@ -355,8 +549,10 @@ static PyObject *
 slice_impl(PyObject *text, Py_ssize_t start, Py_ssize_t width)
 {
     int kind; const void *data; Py_ssize_t length, pos = 0, col = 0, produced = 0, end;
-    int saw = 0, prev = 0;
+    int saw = 0;
+    emoji_state st;
     buf_t b;
+    emoji_state_init(&st);
     if (unpack(text, &kind, &data, &length) < 0) return NULL;
     if (width <= 0) return PyUnicode_FromString("");
     end = start + width;
@@ -375,16 +571,7 @@ slice_impl(PyObject *text, Py_ssize_t start, Py_ssize_t width)
                 continue;
             }
         }
-        w = cp_width(cp);
-        stop = pos + 1;
-        while (stop < length && PyUnicode_READ(kind, data, stop) == VS16) stop++;
-        if (stop > pos + 1 && w == 1) w = 2;
-        if (cp == VS16) {
-            w = prev == 1 ? 1 : 0;   /* stranded selector, as in measure() */
-            if (w) prev = 2;
-        } else {
-            prev = w;
-        }
+        w = emoji_cluster(kind, data, length, pos, &st, &stop);
         if (col >= start) {
             if (col + w <= end) {
                 for (k = pos; k < stop; k++)
@@ -774,7 +961,8 @@ static Py_ssize_t
 measure_range(int kind, const void *data, Py_ssize_t start, Py_ssize_t end)
 {
     Py_ssize_t total = 0, pos = start;
-    int prev = 0;
+    emoji_state st;
+    emoji_state_init(&st);
     while (pos < end) {
         Py_UCS4 cp = PyUnicode_READ(kind, data, pos);
         int w;
@@ -782,14 +970,12 @@ measure_range(int kind, const void *data, Py_ssize_t start, Py_ssize_t end)
             Py_ssize_t skip = seq_len(kind, data, end, pos);
             if (skip > 0) { pos += skip; continue; }
         }
-        if (cp == VS16) {
-            if (prev == 1) { total += 1; prev = 2; }
-            pos++;
-            continue;
+        w = emoji_continue(&st, cp);
+        if (w < 0) {
+            w = cp_width(cp);
+            emoji_start(&st, cp, w);
         }
-        w = cp_width(cp);
         total += w;
-        prev = w;
         pos++;
     }
     return total;

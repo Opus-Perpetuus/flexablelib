@@ -25,6 +25,10 @@ from bisect import bisect_right
 from typing import Iterator, List, Tuple
 
 from ._width_data import (
+    EMOJI_ENDS,
+    EMOJI_STARTS,
+    MODIFIER_BASE_ENDS,
+    MODIFIER_BASE_STARTS,
     WIDE_ENDS,
     WIDE_STARTS,
     ZERO_WIDTH_ENDS,
@@ -73,6 +77,13 @@ def sgr_is_open(text: str) -> bool:
 # U+FE0F asks for the emoji presentation of the character before it. It has no
 # width of its own; what it does is make that character two columns wide.
 VARIATION_SELECTOR_16 = '\ufe0f'
+
+# Emoji sequences that draw a single glyph: skin-tone modifiers, the pairs
+# of regional indicators that make a flag, and the enclosing keycap.
+SKIN_TONE_FIRST = 0x1F3FB
+SKIN_TONE_LAST = 0x1F3FF
+REGIONAL_INDICATOR_FIRST = 0x1F1E6
+REGIONAL_INDICATOR_LAST = 0x1F1FF
 
 # ASCII control characters, which are zero-width. Used to guard the fast path
 # in visible_width().
@@ -131,6 +142,32 @@ def has_ansi(text: str) -> bool:
     return _ANSI_RE.search(text) is not None
 
 
+def _in_table(codepoint: int, starts, ends) -> bool:
+    index = bisect_right(starts, codepoint) - 1
+    return index >= 0 and codepoint <= ends[index]
+
+
+def is_emoji(codepoint: int) -> bool:
+    """Whether the codepoint has the Unicode `Emoji` property."""
+    return _in_table(codepoint, EMOJI_STARTS, EMOJI_ENDS)
+
+
+def _is_modifier_base(codepoint: int) -> bool:
+    return _in_table(codepoint, MODIFIER_BASE_STARTS, MODIFIER_BASE_ENDS)
+
+
+def _is_skin_tone(codepoint: int) -> bool:
+    return SKIN_TONE_FIRST <= codepoint <= SKIN_TONE_LAST
+
+
+def _is_regional_indicator(codepoint: int) -> bool:
+    return REGIONAL_INDICATOR_FIRST <= codepoint <= REGIONAL_INDICATOR_LAST
+
+
+def _is_keycap_base(codepoint: int) -> bool:
+    return codepoint in (0x23, 0x2A) or 0x30 <= codepoint <= 0x39
+
+
 def measured_clusters(text: str) -> Iterator[Tuple[str, int]]:
     """
     Walk an escape-free string as (cluster, width) pairs.
@@ -143,23 +180,75 @@ def measured_clusters(text: str) -> Iterator[Tuple[str, int]]:
     anyone actually writes, and cutting between a character and its selector
     leaves the selector stranded on the next cell.
 
+    Only a character with the Unicode `Emoji` property can be promoted. A
+    selector after anything else (a space, a letter, an ideograph) changes
+    nothing on screen, but it used to widen a one-column character all the
+    same: the padding space a cell puts before a leading stray selector
+    became two columns, and the row came out one column too wide.
+
+    The other emoji sequences that draw one glyph are kept together too:
+
+    * a skin-tone modifier (U+1F3FB-U+1F3FF) after an emoji modifier base
+      belongs to it and adds nothing: `👍🏽` is two columns, not four;
+    * the two regional indicators of a flag are one cluster of two columns;
+    * a keycap (U+20E3), with or without U+FE0F, stays with its digit, `#`
+      or `*`.
+
+    A skin-tone modifier also asks for the emoji presentation of its base,
+    so `☝🏻` is two columns even though `☝` alone is one.
+
     Emoji joined by ZWJ into a single glyph -- a family, a flag -- are not
     handled. Terminals disagree on how wide those are, so there is no
     measurement that is right everywhere.
     """
     pending = None
     pending_width = 0
+    base = -1            # first codepoint of the pending cluster
+    selectors = False    # the pending cluster ends with U+FE0F
+    modifiers = False    # the pending cluster ends with a skin-tone modifier
+    indicators = 0       # regional indicators in the pending cluster
+    keycap = False       # the pending cluster ends with U+20E3
 
     for char in text:
-        if char == VARIATION_SELECTOR_16 and pending is not None:
-            if pending_width == 1:
-                pending_width = 2
-            pending += char
-            continue
+        codepoint = ord(char)
         if pending is not None:
+            if codepoint == 0xFE0F:
+                # A selector after the keycap itself ('1\u20e3\ufe0f') does
+                # not widen: the keycap is zero-width and stays so.
+                if (pending_width == 1 and not modifiers and not keycap
+                        and is_emoji(base)):
+                    pending_width = 2
+                pending += char
+                selectors = True
+                continue
+            if (_is_skin_tone(codepoint) and _is_modifier_base(base)
+                    and (not selectors or pending.endswith(
+                        VARIATION_SELECTOR_16))):
+                if pending_width < 2:
+                    pending_width = 2
+                pending += char
+                selectors = False
+                modifiers = True
+                indicators = 0
+                continue
+            if (codepoint == 0x20E3 and _is_keycap_base(base)
+                    and not modifiers):
+                pending += char
+                selectors = False
+                keycap = True
+                continue
+            if (_is_regional_indicator(codepoint) and indicators == 1
+                    and not selectors):
+                pending += char
+                pending_width += char_width(char)
+                indicators = 2
+                continue
             yield pending, pending_width
         pending = char
         pending_width = char_width(char)
+        base = codepoint
+        selectors = modifiers = keycap = False
+        indicators = 1 if _is_regional_indicator(codepoint) else 0
 
     if pending is not None:
         yield pending, pending_width
@@ -171,24 +260,108 @@ def measured_tokens(text: str) -> Iterator[Tuple[str, str, int]]:
 
     The clusters are those of `measured_clusters`, with one difference: an
     emoji presentation selector cut off from its character by an escape
-    (``'⚠\\x1b[0m\\ufe0f'``) still promotes that character, as it does on a
+    (``'⚠\x1b[0m\ufe0f'``) still promotes that character, as it does on a
     terminal and in `visible_width`. Walking each run of text on its own
     gave that selector no width, so the cutting functions counted one
     column fewer than `visible_width` and a padded cell came out one too
     wide. The stranded selector is its own cluster, one column wide.
+
+    A skin-tone modifier, a keycap or the second half of a flag cut off by
+    an escape is handled the same way: it is its own cluster, and it adds
+    whatever it would have added inside the cluster (`👍🏽` split by an
+    escape still measures two).
     """
-    previous = 0
+    # State of the last printable cluster, so a sequence cut by an escape
+    # can be finished on the other side of it.
+    previous = 0         # its width
+    base = -1
+    selectors = False
+    modifiers = False
+    indicators = 0
+    keycap = False
+    seen = False
+
     for kind, value in tokenize(text):
         if kind == 'ansi':
             yield kind, value, 0
             continue
-        for cluster, width in measured_clusters(value):
-            if cluster[0] == VARIATION_SELECTOR_16:
-                width = 1 if previous == 1 else 0
-                if width:
+        clusters = list(measured_clusters(value))
+        offsets = []
+        offset = 0
+        for cluster, _ in clusters:
+            offsets.append(offset)
+            offset += len(cluster)
+        position = 0
+        while position < len(clusters):
+            cluster, width = clusters[position]
+            offset = offsets[position]
+            position += 1
+            codepoint = ord(cluster[0])
+            if seen and codepoint == 0xFE0F:
+                width = 0
+                if previous == 1 and not modifiers and not keycap and is_emoji(base):
+                    width = 1
                     previous = 2
+                selectors = True
+            elif (seen and _is_skin_tone(codepoint)
+                    and _is_modifier_base(base)
+                    and (not selectors or cluster[0] != '')):
+                width = 2 - previous if previous < 2 else 0
+                previous = 2
+                selectors = False
+                modifiers = True
+                indicators = 0
+            elif (seen and codepoint == 0x20E3 and _is_keycap_base(base)
+                    and not modifiers):
+                width = 0
+                selectors = False
+                keycap = True
+            elif (seen and _is_regional_indicator(codepoint)
+                    and indicators == 1 and not selectors):
+                # This indicator pairs with the one before the escape. The
+                # rest of the cluster, paired within its own run, starts a
+                # new flag: '🇺\x1b[0m🇸🇹' is 🇺🇸 and then 🇹.
+                indicators = 2
+                previous = 2
+                if len(cluster) > 1:
+                    if _is_regional_indicator(ord(cluster[1])):
+                        # Pair the rest of the run afresh, as if it began
+                        # after this indicator.
+                        rest = list(measured_clusters(
+                            value[offset + 1:]))
+                        clusters[position:] = rest
+                        del offsets[position:]
+                        following = offset + 1
+                        for piece, _ in rest:
+                            offsets.append(following)
+                            following += len(piece)
+                    else:
+                        # Selectors after it: the cluster measured on its
+                        # own counts them as widening this indicator, but
+                        # the pair is two columns already.
+                        width -= 1
+                    if len(cluster) > 1 and not _is_regional_indicator(
+                            ord(cluster[1])):
+                        # Keep the selectors attached to this indicator.
+                        cluster = cluster[0] + cluster[1:]
+                    else:
+                        cluster = cluster[0]
+                    width = 1
             else:
+                # A fresh cluster: describe it for whatever follows.
                 previous = width
+                base = codepoint
+                selectors = cluster.endswith(VARIATION_SELECTOR_16)
+                modifiers = _is_skin_tone(ord(cluster[-1]))
+                # Still "after the keycap" when selectors follow it.
+                keycap = '⃣' in cluster and set(
+                    cluster[cluster.index('⃣') + 1:]) <= {
+                        VARIATION_SELECTOR_16}
+                indicators = 0
+                if _is_regional_indicator(base):
+                    indicators = sum(
+                        1 for c in cluster if _is_regional_indicator(ord(c)))
+                seen = True
             yield 'text', cluster, width
 
 
