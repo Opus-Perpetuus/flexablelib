@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.28] - 2026-12-21
+
+### Fixed
+- **Emoji skin-tone modifiers counted twice**: a skin-tone modifier
+  (U+1F3FB-U+1F3FF) after an emoji modifier base added two columns of its
+  own, so `👍🏽` measured 4 instead of 2 and misaligned the row. The modifier
+  now belongs to its base and adds nothing; a one-column base such as `☝`
+  becomes two columns with it. Wrapping, truncation, `splice_by_width` and
+  `slice_columns` no longer separate the modifier from its base, nor the two
+  regional indicators of a flag or a keycap (`1️⃣`) from its digit, including
+  when an escape sequence sits inside the sequence. The core C extension and
+  the C frames follow the same rules.
+- **U+FE0F widened non-emoji characters**: the emoji presentation selector
+  made any one-column character before it two columns wide, spaces and
+  letters included. The padding space a cell puts before a leading stray
+  selector therefore grew by one column and the row came out too wide, and
+  `slice_columns` returned a slice wider than asked when it replaced a cut
+  wide character with spaces and a selector stranded behind an escape
+  widened one of them. U+FE0F now only widens characters with the Unicode
+  `Emoji` property.
+
 ## [3.7.27] - 2026-12-20
 
 ### Fixed
