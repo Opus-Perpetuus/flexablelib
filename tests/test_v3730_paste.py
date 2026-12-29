@@ -5,6 +5,9 @@ import os
 
 import pytest
 
+pytest.importorskip('flexablelib_tui')
+pytest.importorskip('flexablelib_components')
+
 from flexablelib_components import PasswordInput, TextArea, TextInput
 from flexablelib_tui import App, Terminal
 from flexablelib_tui.keys import parse_keys

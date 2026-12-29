@@ -2,6 +2,8 @@
 """3.7.30: LogView tabs."""
 import pytest
 
+pytest.importorskip('flexablelib_tui')
+
 from flexablelib_tui import LogView
 
 

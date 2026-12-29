@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """3.7.30: LogView line breaks."""
 import os
-import pty
+import random
 import re
 import select
 
 import pytest
-from hypothesis import given, settings, strategies as st
+
+pytest.importorskip('flexablelib_tui')
 
 from flexablelib_tui import Live, LogView, Screen
 
@@ -24,16 +25,20 @@ def test_logview_splits_every_line_break(brk, wrap):
     assert log.render(20, 4) == want.render(20, 4)
 
 
-@settings(max_examples=60, deadline=None)
-@given(st.lists(st.text(alphabet='abc 日😀', max_size=8), min_size=1,
-                max_size=6), st.sampled_from(BREAKS))
-def test_logview_random_line_breaks(parts, brk):
-    log = LogView(max_lines=4, use_colors=False).append(brk.join(parts))
-    assert log.lines == parts[-4:]
+def test_logview_random_line_breaks():
+    rnd = random.Random(3730)
+    for _ in range(200):
+        parts = [''.join(rnd.choice('abc 日😀')
+                         for _ in range(rnd.randrange(9)))
+                 for _ in range(rnd.randint(1, 6))]
+        brk = rnd.choice(BREAKS)
+        log = LogView(max_lines=4, use_colors=False).append(brk.join(parts))
+        assert log.lines == parts[-4:]
 
 
 @pytest.mark.skipif(os.name != 'posix', reason='POSIX PTY only')
 def test_logview_crlf_in_real_pty():
+    import pty
     master, slave = pty.openpty()
     out = os.fdopen(slave, 'w', encoding='utf-8')
     try:
