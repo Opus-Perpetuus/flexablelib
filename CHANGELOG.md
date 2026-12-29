@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.7.30] - 2026-12-29
+
+### Fixed
+- **`LogView` and line breaks other than `\n`**: lines appended as read from
+  a Windows file kept their `\r`, which sent the terminal cursor back to
+  column 0 and erased the text. Every line break now starts a new line.
+- **Tabs in `LogView`**: tabs were sent to the terminal as they were, though
+  they measured nothing, so tab-separated lines overflowed their width. They
+  are now expanded to the next 8-column stop, as in `Text`.
+- **Pasted text with lone carriage returns**: many terminals send pasted line
+  breaks as `\r`, and `TextInput`, `PasswordInput` and
+  `TextArea` dropped them, joining the lines. A lone `\r` is now a line
+  break like `\n` and `\r\n`: a space in single-line inputs and a new line
+  in `TextArea`.
+
 ## [3.7.29] - 2026-12-28
 
 ### Fixed
