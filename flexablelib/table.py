@@ -5950,6 +5950,8 @@ class Table(object):
           ``int_format``, ``float_format``, ``leading_zeros``,
           ``custom_format`` and ``strip_cells`` applied, colour stripped, no
           padding -- ``''`` in the gaps.
+        - ``columns``: original column indexes in ``table.headers`` for each
+          exported data column (index excluded).
         - ``merges``: ``merged_regions`` in export coordinates (data columns,
           index excluded); merges broken up by the filter, or covering only
           hidden columns, are dropped.
@@ -6051,7 +6053,7 @@ class Table(object):
 
         return SimpleNamespace(
             headers=out_headers, raw=out_raw, text=out_text,
-            merges=merges, index=bool(include_index),
+            columns=visible, merges=merges, index=bool(include_index),
         )
 
     def paginate(self, page_length=20, freeze_header=True, page_label=False):

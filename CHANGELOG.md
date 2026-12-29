@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [Unreleased]
+
+### Fixed
+- **`to_excel()` number format alignment with hidden columns**: hiding a
+  column (via `hide_columns` or `show_empty_columns = False`) shifted the
+  header/index lookup in `to_excel()`, applying the hidden column's
+  `custom_format` or `id_columns` rule to the next visible column. Exported
+  cells now resolve their number format from their original table column.
+
 ## [3.7.29] - 2026-12-28
 
 ### Fixed

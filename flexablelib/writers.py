@@ -846,6 +846,7 @@ def to_excel(table, path, sheet_name: str = 'Sheet1',
     headers, rows, texts = view.headers, view.raw, view.text
     data_offset = 1 if include_index else 0
     data_headers = list(table.headers)
+    visible_columns = getattr(view, 'columns', None)
 
     workbook = Workbook()
     worksheet = workbook.active
@@ -871,11 +872,17 @@ def to_excel(table, path, sheet_name: str = 'Sheet1',
                 written = value
                 header_i = column_index - 1 - data_offset
                 if header_i >= 0:
+                    source_i = (
+                        visible_columns[header_i]
+                        if visible_columns is not None
+                        and header_i < len(visible_columns)
+                        else header_i
+                    )
                     number_format = _excel_number_format(
                         table, value,
-                        data_headers[header_i] if header_i < len(data_headers)
+                        data_headers[source_i] if source_i < len(data_headers)
                         else None,
-                        header_i,
+                        source_i,
                     )
             cell = worksheet.cell(row=row_index, column=column_index,
                                   value=written)

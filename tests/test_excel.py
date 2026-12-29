@@ -108,3 +108,64 @@ def test_from_excel_sheet_selection(tmp_path):
     assert len(loaded.merged_regions) == 1
     region = loaded.merged_regions[0]
     assert (region.first_row, region.first_column, region.last_row, region.last_column) == (0, 0, 1, 0)
+
+
+def test_to_excel_keeps_number_format_aligned_with_hidden_columns(tmp_path):
+    from openpyxl import load_workbook
+
+    table = Table()
+    table.add_column('price', [19.5])
+    table.add_column('rate', [0.125])
+    table.custom_format = {'price': '{:.2f}', 'rate': '{:.1%}'}
+
+    for include_index in (False, True):
+        table.hide_columns = ['price']
+        path = tmp_path / f'hidden_idx_{int(include_index)}.xlsx'
+        table.to_excel(path, include_index=include_index)
+
+        wb = load_workbook(path)
+        rate_cell = wb.active[2][-1]
+        assert rate_cell.value == 0.125
+        assert rate_cell.number_format == '0.0%'
+        wb.close()
+
+    # Index-keyed custom_format also stays aligned with the original column.
+    table.custom_format = {0: '{:.2f}', 1: '{:.1%}'}
+    path = tmp_path / 'hidden_by_index.xlsx'
+    table.to_excel(path)
+    wb = load_workbook(path)
+    assert wb.active['A2'].number_format == '0.0%'
+    wb.close()
+
+
+def test_to_excel_keeps_number_format_aligned_with_hidden_empty_and_id_columns(tmp_path):
+    from openpyxl import load_workbook
+
+    # Auto-hidden empty column before a formatted numeric column.
+    empty_first = Table()
+    empty_first.add_column('empty', [None])
+    empty_first.add_column('rate', [0.125])
+    empty_first.show_empty_columns = False
+    empty_first.custom_format = {'empty': '{:.2f}', 'rate': '{:.1%}'}
+
+    path = tmp_path / 'empty_hidden.xlsx'
+    empty_first.to_excel(path)
+    wb = load_workbook(path)
+    assert wb.active['A2'].value == 0.125
+    assert wb.active['A2'].number_format == '0.0%'
+    wb.close()
+
+    # Hidden ID column must not suppress int_format on the next visible column.
+    with_id = Table()
+    with_id.add_column('id', [1001])
+    with_id.add_column('amount', [2500])
+    with_id.int_format = '{:,}'
+    with_id.id_columns = 'auto'
+    with_id.hide_columns = ['id']
+
+    path = tmp_path / 'id_hidden.xlsx'
+    with_id.to_excel(path)
+    wb = load_workbook(path)
+    assert wb.active['A2'].value == 2500
+    assert wb.active['A2'].number_format == '#,##0'
+    wb.close()
