@@ -477,6 +477,9 @@ _LEVELS = (
 )
 
 
+_LOG_BREAKS = re.compile('\r\n' + '|[\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]')
+
+
 class LogView(_Widget):
     """
     The last lines of a log, sized to its slot.
@@ -505,7 +508,11 @@ class LogView(_Widget):
 
     def append(self, line):
         """Add one line (or several, split on newlines); returns ``self``."""
-        for part in str(line).split('\n'):
+        text = str(line)
+        # Lines read from a file keep their endings: CRLF from Windows or a
+        # lone CR. Left inside the line, CR sends the cursor back to column 0.
+        text = _LOG_BREAKS.sub('\n', text)
+        for part in text.split('\n'):
             self.lines.append(part)
         del self.lines[:-self.max_lines]
         return self
