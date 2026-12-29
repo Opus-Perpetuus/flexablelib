@@ -28,6 +28,7 @@ from flexablelib.colors import RESET, parse_spec, supports_color
 from flexablelib.layout import _align, _fit_line, render_width
 from flexablelib import _frames as _fx
 from flexablelib.text_width import (
+    expand_tabs,
     pad_to_width,
     strip_ansi,
     wrap_to_width,
@@ -518,7 +519,7 @@ class LogView(_Widget):
         return self
 
     def natural_width(self):
-        return max([_fx.visible_width(l) for l in self.lines] or [1])
+        return max([_fx.visible_width(expand_tabs(l)) for l in self.lines] or [1])
 
     def _spec_for(self, word):
         word = word.upper()
@@ -554,6 +555,9 @@ class LogView(_Widget):
             height = self.height
         rows = []
         for line in self.lines:
+            # A tab measures nothing, but the terminal moves to the next
+            # tab stop: expand it as Text does, keeping the stored line.
+            line = expand_tabs(line)
             if self.wrap:
                 rows.extend(wrap_to_width(line, width) or [''])
             elif _fx.visible_width(line) > width:
