@@ -169,7 +169,9 @@ class TextInput(Input):
         # cursor_pos is public: keep a value set from outside in range.
         pos = self.cursor_pos = max(0, min(self.cursor_pos, len(text)))
         if k == 'paste':
-            return self.insert(key.char.replace('\r', '').replace('\n', ' '))
+            # Terminals send pasted line breaks as CR (or CRLF, or LF).
+            return self.insert(key.char.replace('\r\n', '\n')
+                               .replace('\r', '\n').replace('\n', ' '))
         if key.is_printable or k == 'space':
             return self.insert(key.char or ' ')
         if k == 'backspace':
@@ -688,7 +690,8 @@ class TextArea(Input):
         if k == self.submit_key:
             return self.submit()
         if k == 'paste':
-            return self.insert(key.char.replace('\r', ''))
+            return self.insert(key.char.replace('\r\n', '\n')
+                               .replace('\r', '\n'))
         if k == 'enter':
             return self.insert('\n')
         if key.is_printable or k == 'space':
