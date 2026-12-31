@@ -45,8 +45,8 @@ jobs:
       matrix:
         # ubuntu-latest: manylinux + musllinux x86_64 (14),
         # ubuntu-24.04-arm: manylinux + musllinux aarch64 (14),
-        # windows: amd64 (7), macos-15: arm64 (7), macos-15-intel: x86_64 (7).
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-15,
+        # windows: amd64 (7), macos-14: arm64 (7), macos-15-intel: x86_64 (7).
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-14,
              macos-15-intel]
     steps:
       - uses: actions/checkout@v5
