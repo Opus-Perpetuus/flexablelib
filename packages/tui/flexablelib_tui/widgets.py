@@ -28,6 +28,7 @@ from flexablelib.colors import RESET, parse_spec, supports_color
 from flexablelib.layout import _align, _fit_line, render_width
 from flexablelib import _frames as _fx
 from flexablelib.text_width import (
+    expand_tabs,
     pad_to_width,
     strip_ansi,
     wrap_to_width,
@@ -477,6 +478,9 @@ _LEVELS = (
 )
 
 
+_LOG_BREAKS = re.compile('\r\n' + '|[\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]')
+
+
 class LogView(_Widget):
     """
     The last lines of a log, sized to its slot.
@@ -505,13 +509,17 @@ class LogView(_Widget):
 
     def append(self, line):
         """Add one line (or several, split on newlines); returns ``self``."""
-        for part in str(line).split('\n'):
+        text = str(line)
+        # Lines read from a file keep their endings: CRLF from Windows or a
+        # lone CR. Left inside the line, CR sends the cursor back to column 0.
+        text = _LOG_BREAKS.sub('\n', text)
+        for part in text.split('\n'):
             self.lines.append(part)
         del self.lines[:-self.max_lines]
         return self
 
     def natural_width(self):
-        return max([_fx.visible_width(l) for l in self.lines] or [1])
+        return max([_fx.visible_width(expand_tabs(l)) for l in self.lines] or [1])
 
     def _spec_for(self, word):
         word = word.upper()
@@ -547,6 +555,9 @@ class LogView(_Widget):
             height = self.height
         rows = []
         for line in self.lines:
+            # A tab measures nothing, but the terminal moves to the next
+            # tab stop: expand it as Text does, keeping the stored line.
+            line = expand_tabs(line)
             if self.wrap:
                 rows.extend(wrap_to_width(line, width) or [''])
             elif _fx.visible_width(line) > width:
